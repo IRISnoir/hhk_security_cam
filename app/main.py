@@ -5,12 +5,14 @@ from fastapi.templating import Jinja2Templates
 from app.deps import get_optional_user
 from app.models import User
 from app.api.routes.auth import router as auth_router
+from app.api.routes.device import router as device_router
 
 app = FastAPI(title="HHK Security Cam")
 
 templates = Jinja2Templates(directory="app/templates")
 
 app.include_router(auth_router)
+app.include_router(device_router)
 
 
 @app.get("/", response_class=HTMLResponse)

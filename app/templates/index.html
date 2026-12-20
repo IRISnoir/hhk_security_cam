@@ -6,6 +6,13 @@
 {% if user %}
 <h1>HHK Security Cam</h1>
 <p>Welcome, {{ user.username }}</p>
+<form method="post" action="/device/on_all" style="display: inline;">
+    <button type="submit">All devices on</button>
+</form>
+<form method="post" action="/device/off_all" style="display: inline;">
+    <button type="submit">All devices off</button>
+</form>
+<p><a href="/device">Manage Devices</a></p>
 <p><a href="/logout">Logout</a></p>
 {% else %}
 <h1>HHK Security Cam</h1>

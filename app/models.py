@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String
+from sqlalchemy import Column, String, Integer
 from app.database import Base
 
 
@@ -7,3 +7,17 @@ class User(Base):
 
     username = Column(String, primary_key=True, index=True)
     password = Column(String, nullable=False)
+
+class ESP32_Devices(Base):
+    __tablename__ = "ESP32_Devices"
+
+    deviceID = Column(Integer, primary_key=True, index=True)
+    macaddr = Column(String, nullable=False)
+    status = Column(String, nullable=False)
+    username = Column(String, nullable=False)
+
+class Pictures(Base):
+    __tablename__ = "Pictures"
+
+    pictureName = Column(String, primary_key=True, index=True)
+    deviceID = Column(Integer, nullable=False)

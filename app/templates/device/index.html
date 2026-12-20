@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Devices{% endblock %}
+
+{% block content %}
+<h2>Devices</h2>
+
+{% if devices %}
+<table>
+    <thead>
+        <tr>
+            <th>MAC Address</th>
+            <th>Status</th>
+            <th>
+                <form method="post" action="/device/on_all" style="display: inline;">
+                    <button type="submit">All devices on</button>
+                </form>
+            </th>
+            <th>
+                <form method="post" action="/device/off_all" style="display: inline;">
+                    <button type="submit">All devices off</button>
+                </form>
+            </th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for device in devices %}
+        <tr>
+            <td>{{ device.macaddr }}</td>
+            <td>{{ device.status }}</td>
+            <td>
+                <form method="post" action="/device/toggle" style="display: inline;">
+                    <input type="hidden" name="macaddr" value="{{ device.macaddr }}">
+                    <button type="submit">Toggle</button>
+                </form>
+            </td>
+            <td>
+                <form method="post" action="/device/deregister" style="display: inline;">
+                    <input type="hidden" name="macaddr" value="{{ device.macaddr }}">
+                    <button type="submit">Deregister</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No devices registered yet.</p>
+{% endif %}
+
+<p><a href="/device/register">Register a new device</a></p>
+{% endblock %}
