@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Form
+from fastapi import APIRouter, Depends, HTTPException, status, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.config import ACCESS_TOKEN_EXPIRE_MINUTES
@@ -11,21 +12,12 @@ from app.auth import hash_password, verify_password, create_access_token
 
 router = APIRouter()
 
-LOGIN_LINK = "<p><a href='/login'>Already have an account? Login</a></p>"
-REGISTER_LINK = "<p><a href='/register'>Need an account? Register</a></p>"
+templates = Jinja2Templates(directory="app/templates")
 
 
 @router.get("/register", response_class=HTMLResponse)
-def register_page():
-    return HTMLResponse(
-        "<h2>Register</h2>"
-        "<form method='post' action='/register'>"
-        "<p><input name='username' placeholder='username' required></p>"
-        "<p><input name='password' type='password' placeholder='password' required></p>"
-        "<p><button type='submit'>Register</button></p>"
-        "</form>"
-        + LOGIN_LINK
-    )
+def register_page(request: Request):
+    return templates.TemplateResponse(request, "register.html", {"request": request})
 
 
 @router.post("/register", response_model=UserOut)
@@ -42,16 +34,8 @@ def register(
 
 
 @router.get("/login", response_class=HTMLResponse)
-def login_page():
-    return HTMLResponse(
-        "<h2>Login</h2>"
-        "<form method='post' action='/login'>"
-        "<p><input name='username' placeholder='username' required></p>"
-        "<p><input name='password' type='password' placeholder='password' required></p>"
-        "<p><button type='submit'>Login</button></p>"
-        "</form>"
-        + REGISTER_LINK
-    )
+def login_page(request: Request):
+    return templates.TemplateResponse(request, "login.html", {"request": request})
 
 
 @router.post("/login")

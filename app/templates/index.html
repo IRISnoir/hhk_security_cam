@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}HHK Security Cam{% endblock %}
+
+{% block content %}
+{% if user %}
+<h1>HHK Security Cam</h1>
+<p>Welcome, {{ user.username }}</p>
+<p><a href="/logout">Logout</a></p>
+{% else %}
+<h1>HHK Security Cam</h1>
+<p><a href="/register">Register</a> | <a href="/login">Login</a></p>
+{% endif %}
+{% endblock %}
