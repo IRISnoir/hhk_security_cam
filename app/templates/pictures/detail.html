@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Picture: {{ picturename }}{% endblock %}
+
+{% block content %}
+<h2>Picture: {{ picturename }}</h2>
+
+{% if picture %}
+<p><strong>Device ID:</strong> {{ picture.deviceID }}</p>
+<p><strong>Time:</strong> {{ picture.time }}</p>
+<div>
+    <img src="/pictures/{{ pictureName }}" alt="{{ picturename }}" style="max-width: 100%; height: auto;">
+</div>
+{% else %}
+<p>Picture "{{ picturename }}" not found.</p>
+{% endif %}
+
+<p><a href="/pictures">Back to pictures</a></p>
+{% endblock %}

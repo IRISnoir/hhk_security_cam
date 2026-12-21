@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer
+from sqlalchemy import Column, String, Integer, DateTime
 from app.database import Base
 
 
@@ -15,9 +15,11 @@ class ESP32_Devices(Base):
     macaddr = Column(String, nullable=False)
     status = Column(String, nullable=False)
     username = Column(String, nullable=False)
+    nickname = Column(String, nullable=True)
 
 class Pictures(Base):
     __tablename__ = "Pictures"
 
     pictureName = Column(String, primary_key=True, index=True)
     deviceID = Column(Integer, nullable=False)
+    time = Column(DateTime, nullable=False)

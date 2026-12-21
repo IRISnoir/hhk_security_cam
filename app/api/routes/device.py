@@ -30,6 +30,7 @@ def add_device_page(request: Request, current_user: User = Depends(get_current_u
 @router.post("/device/register")
 def add_device(
     macaddr: str = Form(...),
+    nickname: str = Form(...),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -40,7 +41,7 @@ def add_device(
         )
     macaddr = macaddr.upper()
     
-    device = ESP32_Devices(macaddr=macaddr, status="off", username=current_user.username)
+    device = ESP32_Devices(macaddr=macaddr, status="off", username=current_user.username, nickname=nickname)
     db.add(device)
     db.commit()
     response = RedirectResponse(url="/device", status_code=status.HTTP_303_SEE_OTHER)
