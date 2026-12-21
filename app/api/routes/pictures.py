@@ -24,10 +24,11 @@ def picture_page(
     db: Session = Depends(get_db)
 ):
     pictures = (
-        db.query(Pictures)
+        db.query(Pictures, ESP32_Devices)
         .join(ESP32_Devices, Pictures.deviceID == ESP32_Devices.deviceID)
         .filter(ESP32_Devices.username == current_user.username)
-        .order_by(Pictures.time).all()
+        .order_by(Pictures.time)
+        .all()
     )
     return templates.TemplateResponse(request, "pictures/index.html", {"user": current_user.username, "pictures": pictures, "request": request})
 
@@ -39,16 +40,17 @@ def picture_page(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    picture = (
-        db.query(Pictures)
+    result = (
+        db.query(Pictures, ESP32_Devices)
         .join(ESP32_Devices, Pictures.deviceID == ESP32_Devices.deviceID)
         .filter(ESP32_Devices.username == current_user.username, Pictures.pictureName == pictureName)
         .first()
     )
-    if not picture:
+    if not result:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Picture not found")
-    
-    return templates.TemplateResponse(request, "pictures/detail.html", {"user": current_user.username, "picture": picture, "request": request})
+    picture, device = result
+
+    return templates.TemplateResponse(request, "pictures/detail.html", {"user": current_user.username, "picture": picture, "device": device, "request": request})
 
 
 # curl -X POST http://localhost:8000/picture/upload -F "file=@photo.jpg" -F "macaddr=XX:XX:XX:XX:XX:XX"

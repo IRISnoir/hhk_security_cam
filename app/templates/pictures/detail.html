@@ -5,15 +5,18 @@
 {% block content %}
 <h2>Picture: {{ picture.pictureName }}</h2>
 
-{% if picture %}
-<p><strong>Device ID:</strong> {{ picture.deviceID }}</p>
-<p><strong>Time:</strong> {{ picture.time }}</p>
-<div>
-    <img src="/pictures/{{ picture.pictureName }}" alt="{{ picture.pictureName }}" style="max-width: 100%; height: auto;">
+<div class="meta">
+    <span class="meta-item">
+        <strong>Device:</strong>
+        {% if device.nickname %}{{ device.nickname }} ({{ device.macaddr }})
+        {% else %}{{ device.macaddr }}{% endif %}
+    </span>
+    <span class="meta-item"><strong>Time:</strong> {{ picture.time }}</span>
 </div>
-{% else %}
-<p>Picture "{{ picture.pictureName }}" not found.</p>
-{% endif %}
 
-<p><a href="/picture">Back to pictures</a></p>
+<img class="full-img" src="/pictures/{{ picture.pictureName }}" alt="{{ picture.pictureName }}">
+
+<div class="links">
+    <a href="/picture">Back to pictures</a>
+</div>
 {% endblock %}

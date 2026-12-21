@@ -5,18 +5,29 @@
 {% block content %}
 {% if user %}
 <h1>HHK Security Cam</h1>
-<p>Welcome, {{ user.username }}</p>
-<form method="post" action="/device/on_all" style="display: inline;">
-    <button type="submit">All devices on</button>
-</form>
-<form method="post" action="/device/off_all" style="display: inline;">
-    <button type="submit">All devices off</button>
-</form>
-<p><a href="/device">Manage Devices</a></p>
-<p><a href="/picture">View Pictures</a></p>
-<p><a href="/logout">Logout</a></p>
+<p>Welcome, <strong class="muted">{{ user.username }}</strong></p>
+
+<div class="actions" style="margin-bottom: 1.25rem;">
+    <form method="post" action="/device/on_all" class="inline-form">
+        <button type="submit">All devices on</button>
+    </form>
+    <form method="post" action="/device/off_all" class="inline-form">
+        <button type="submit" class="secondary">All devices off</button>
+    </form>
+</div>
+
+<div class="links">
+    <a href="/device">Manage Devices</a>
+    <a href="/picture">View Pictures</a>
+    <a href="/logout">Logout</a>
+</div>
 {% else %}
 <h1>HHK Security Cam</h1>
-<p><a href="/register">Register</a> | <a href="/login">Login</a></p>
+<p class="muted">Please log in or create an account to manage your cameras.</p>
+
+<div class="links">
+    <a href="/login">Login</a>
+    <a href="/register">Register</a>
+</div>
 {% endif %}
 {% endblock %}

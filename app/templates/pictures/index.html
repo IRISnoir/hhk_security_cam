@@ -9,29 +9,33 @@
 <table>
     <thead>
         <tr>
-            <th>Picture Name</th>
-            <th>Device ID</th>
-            <th>Time</th>
             <th>Preview</th>
+            <th>Picture Name</th>
+            <th>Device</th>
+            <th>Time</th>
         </tr>
     </thead>
     <tbody>
-        {% for picture in pictures %}
+        {% for picture, device in pictures %}
         <tr>
+            <td>
+                <a href="/picture/detail/{{ picture.pictureName }}">
+                    <img class="thumb" src="/pictures/{{ picture.pictureName }}" alt="{{ picture.pictureName }}">
+                </a>
+            </td>
             <td><a href="/picture/detail/{{ picture.pictureName }}">{{ picture.pictureName }}</a></td>
-            <td>{{ picture.deviceID }}</td>
-            <td>{{ picture.time }}</td>
-<td>
-    <a href="/picture/detail/{{ picture.pictureName }}">
-        <img src="/pictures/{{ picture.pictureName }}" alt="{{ picture.pictureName }}"
-            style="max-width: 100px; max-height: 100px;">
-    </a>
-</td>
+            <td>
+                {% if device.nickname %}{{ device.nickname }} <span class="muted">({{ device.macaddr }})</span>
+                {% else %}{{ device.macaddr }}{% endif %}
+            </td>
+            <td><span class="muted">{{ picture.time }}</span></td>
         </tr>
         {% endfor %}
     </tbody>
 </table>
 {% else %}
-<p>No pictures found.</p>
+<div class="empty">
+    <p>No pictures found.</p>
+</div>
 {% endif %}
 {% endblock %}
