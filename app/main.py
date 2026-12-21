@@ -7,6 +7,7 @@ from app.models import User
 from app.api.routes.auth import router as auth_router
 from app.api.routes.device import router as device_router
 from app.api.routes.pictures import router as picture_router
+from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="HHK Security Cam")
 
@@ -16,6 +17,7 @@ app.include_router(auth_router)
 app.include_router(device_router)
 app.include_router(picture_router)
 
+app.mount("/pictures", StaticFiles(directory="app/api/static/pictures"), name="pictures")
 
 @app.get("/", response_class=HTMLResponse)
 def root(request: Request, current_user: User | None = Depends(get_optional_user)):

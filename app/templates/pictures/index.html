@@ -18,15 +18,15 @@
     <tbody>
         {% for picture in pictures %}
         <tr>
-            <td><a href="/pictures/detail/{{ picture.pictureName }}">{{ picture.pictureName }}</a></td>
+            <td><a href="/picture/detail/{{ picture.pictureName }}">{{ picture.pictureName }}</a></td>
             <td>{{ picture.deviceID }}</td>
             <td>{{ picture.time }}</td>
-            <td>
-                <a href="/pictures/{{ picture.pictureName }}">
-                    <img src="/pictures/{{ picture.pictureName }}" alt="{{ picture.picturename }}"
-                        style="max-width: 100px; max-height: 100px;">
-                </a>
-            </td>
+<td>
+    <a href="/picture/detail/{{ picture.pictureName }}">
+        <img src="/pictures/{{ picture.pictureName }}" alt="{{ picture.pictureName }}"
+            style="max-width: 100px; max-height: 100px;">
+    </a>
+</td>
         </tr>
         {% endfor %}
     </tbody>

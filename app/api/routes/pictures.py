@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Request, UploadFile, File, Form
+from fastapi import APIRouter, Depends, File, Form, HTTPException, status, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
-from datetime import datetime
+from datetime import datetime, timezone
 import os
 
 from app.database import get_db
@@ -48,14 +48,13 @@ def picture_page(
     
     return templates.TemplateResponse(request, "pictures/detail.html", {"user": current_user.username, "picture": picture, "request": request})
 
-
 @router.post("/picture/upload")
 def add_picture(
-    file: UploadFile,
-    macaddr: str,
+    file: UploadFile = File(...),
+    macaddr: str = Form(...),
     db: Session = Depends(get_db),
 ):
-    macaddr = macaddr.upper()
+    macaddr_filename = macaddr.upper().replace(":", "-")
     
     device = (
         db.query(ESP32_Devices)
@@ -65,7 +64,7 @@ def add_picture(
     if not device:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found.")
 
-    new_filename = f"{macaddr}_{datetime.timezone.utc().strftime('%Y%m%d%H%M%S')}"
+    new_filename = f"{macaddr_filename}_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
 
     file_path = os.path.join(PICTURES_DIR, new_filename)
     with open(file_path, "wb") as buffer:
@@ -74,7 +73,7 @@ def add_picture(
     picture = Pictures(
         pictureName=new_filename,
         deviceID=device.deviceID,
-        time=datetime.timezone.utc(),
+        time=datetime.now(timezone.utc),
     )
     db.add(picture)
     db.commit()

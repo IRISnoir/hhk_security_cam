@@ -4,4 +4,4 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-app/static/pictures/
+app/api/static/pictures/
