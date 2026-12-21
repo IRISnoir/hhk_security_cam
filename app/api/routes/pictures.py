@@ -54,6 +54,7 @@ def picture_page(
 
 
 # curl -X POST http://localhost:8000/picture/upload -F "file=@photo.jpg" -F "macaddr=XX:XX:XX:XX:XX:XX"
+# Used by IoT device
 @router.post("/picture/upload")
 def add_picture(
     file: UploadFile = File(...),

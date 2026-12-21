@@ -127,11 +127,13 @@ def off_all_devices(
     response = RedirectResponse(url="/device", status_code=status.HTTP_303_SEE_OTHER)
     return response
 
+#on/off
 def send_mqtt_toggle(macaddr: str, message: str):
     topic = f"device/{macaddr}/toggle"
     # mqtt.send(topic, message)  # Placeholder for sending MQTT message to the device
     pass
 
+#password
 def send_mqtt_password(macaddr: str, password: str):
     topic = f"device/{macaddr}/password"
     # mqtt.send(topic, password)
@@ -187,7 +189,7 @@ def sync(macaddr: str,
     return response
 
 
-#if the device sends a request to /device/sync-confirm with the correct password, the server will mark the device as "synced". If the password is incorrect, it will mark the device as "desynced".
+# Used by IoT device
 @router.post("/device/sync-confirm")
 def sync_confirm(macaddr: str = Form(...), 
                  password: str = Form(...), 
