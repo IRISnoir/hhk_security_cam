@@ -16,6 +16,7 @@ templates = Jinja2Templates(directory="app/templates")
 PICTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "static", "pictures")
 os.makedirs(PICTURES_DIR, exist_ok=True)
 
+
 @router.get('/picture', response_class=HTMLResponse)
 def picture_page(
     request: Request,
@@ -29,6 +30,7 @@ def picture_page(
         .order_by(Pictures.time).all()
     )
     return templates.TemplateResponse(request, "pictures/index.html", {"user": current_user.username, "pictures": pictures, "request": request})
+
 
 @router.get('/picture/detail/{pictureName}', response_class=HTMLResponse)
 def picture_page(
@@ -48,10 +50,13 @@ def picture_page(
     
     return templates.TemplateResponse(request, "pictures/detail.html", {"user": current_user.username, "picture": picture, "request": request})
 
+
+# curl -X POST http://localhost:8000/picture/upload -F "file=@photo.jpg" -F "macaddr=XX:XX:XX:XX:XX:XX"
 @router.post("/picture/upload")
 def add_picture(
     file: UploadFile = File(...),
     macaddr: str = Form(...),
+    password: str = Form(...),
     db: Session = Depends(get_db),
 ):
     macaddr_filename = macaddr.upper().replace(":", "-")
@@ -63,6 +68,11 @@ def add_picture(
     )
     if not device:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found.")
+
+    if device.password != password:
+        device.syncstatus = "desynced"
+        db.commit()
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Incorrect password.")
 
     new_filename = f"{macaddr_filename}_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
 

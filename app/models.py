@@ -16,6 +16,8 @@ class ESP32_Devices(Base):
     status = Column(String, nullable=False)
     username = Column(String, nullable=False)
     nickname = Column(String, nullable=True)
+    syncstatus = Column(String, nullable=False)
+    password = Column(String, nullable=True)
 
 class Pictures(Base):
     __tablename__ = "Pictures"

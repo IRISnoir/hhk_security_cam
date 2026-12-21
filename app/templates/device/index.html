@@ -21,6 +21,11 @@
                     <button type="submit">All devices off</button>
                 </form>
             </th>
+            <th>
+                <form method="post" action="/device/sync/all" style="display: inline;">
+                    <button type="submit">Sync all devices</button>
+                </form>
+            </th>
         </tr>
     </thead>
     <tbody>
@@ -43,6 +48,15 @@
                     <input type="hidden" name="macaddr" value="{{ device.macaddr }}">
                     <button type="submit">Deregister</button>
                 </form>
+            </td>
+            <td>
+                {% if device.syncstatus == "synced" %}
+                Synced
+                {% else %}
+                <form method="post" action="/device/sync/{{ device.macaddr }}" style="display: inline;">
+                    <button type="submit">Resync</button>
+                </form>
+                {% endif %}
             </td>
         </tr>
         {% endfor %}
