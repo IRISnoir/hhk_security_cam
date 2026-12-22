@@ -29,13 +29,14 @@
                 {% if device.syncstatus == "synced" %}
                 <span class="badge synced">Synced</span>
                 {% else %}
-                <form method="post" action="/device/sync/{{ device.macaddr }}" class="inline-form">
-                    <button type="submit" class="small secondary">Resync</button>
-                </form>
+                <span class="badge desynced">Desynced</span>
                 {% endif %}
             </td>
             <td>
                 <div class="actions">
+                    <form method="post" action="/device/sync/{{ device.macaddr }}" class="inline-form">
+                        <button type="submit" class="small secondary">Resync</button>
+                    </form>
                     <form method="post" action="/device/toggle" class="inline-form">
                         <input type="hidden" name="macaddr" value="{{ device.macaddr }}">
                         <button type="submit" class="small secondary">Toggle</button>

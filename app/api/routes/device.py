@@ -23,10 +23,10 @@ def device_page(request: Request,
     
     return templates.TemplateResponse(request, "device/index.html", {"request": request, "user": current_user, "devices": devices})
 
-
 @router.get("/device/register", response_class=HTMLResponse)
 def add_device_page(request: Request, current_user: User = Depends(get_current_user)):
     return templates.TemplateResponse(request, "device/register.html", {"request": request, "user": current_user})
+
 
 
 @router.post("/device/register")
@@ -43,10 +43,17 @@ def add_device(
         )
     macaddr = macaddr.upper()
     
-    device = ESP32_Devices(macaddr=macaddr, status="off", username=current_user.username, nickname=nickname, syncstatus="desynced", password=None)
+    device = ESP32_Devices(macaddr=macaddr, status="on", username=current_user.username, nickname=nickname, syncstatus="desynced", password=None)
     db.add(device)
     db.commit()
-    sync(macaddr=macaddr)
+
+    send_mqtt_toggle(device.macaddr, "on")
+
+    # Attempt immediate sync - RISKS UNKNOWN
+    random_password = generate_password()
+    send_mqtt_password(macaddr, random_password)
+    device.password = random_password
+    db.commit()
 
     response = RedirectResponse(url="/device", status_code=status.HTTP_303_SEE_OTHER)
     return response
@@ -70,6 +77,7 @@ def deregister_device(
     return response
 
 
+
 @router.post("/device/toggle")
 def toggle_device(
     macaddr: str = Form(...),
@@ -84,8 +92,10 @@ def toggle_device(
         )
     
     device.status = "on" if device.status == "off" else "off"
-    send_mqtt_toggle(device.macaddr, device.status)
     db.commit()
+
+    send_mqtt_toggle(device.macaddr, device.status)
+    
     response = RedirectResponse(url="/device", status_code=status.HTTP_303_SEE_OTHER)
     return response
 
@@ -103,8 +113,9 @@ def on_all_devices(
     
     for device in devices:
         device.status = "on"
+        db.commit()
         send_mqtt_toggle(device.macaddr, device.status)
-    db.commit()
+
     response = RedirectResponse(url="/device", status_code=status.HTTP_303_SEE_OTHER)
     return response
 
@@ -122,29 +133,32 @@ def off_all_devices(
     
     for device in devices:
         device.status = "off"
+        db.commit()
         send_mqtt_toggle(device.macaddr, device.status)
-    db.commit()
+
     response = RedirectResponse(url="/device", status_code=status.HTTP_303_SEE_OTHER)
     return response
+
+
 
 #on/off
 def send_mqtt_toggle(macaddr: str, message: str):
     topic = f"device/{macaddr}/toggle"
-    # mqtt.send(topic, message)  # Placeholder for sending MQTT message to the device
+    print(f"Sending MQTT message to topic '{topic}': {message}")
     pass
 
 #password
 def send_mqtt_password(macaddr: str, password: str):
     topic = f"device/{macaddr}/password"
-    # mqtt.send(topic, password)
+    print(f"Sending MQTT password to topic '{topic}': {password}")
     pass
+
 
 
 # !!! CHUA TEST XONG, CANH BAO !!!
 def generate_password() -> str:
     characters = string.ascii_letters + string.digits
     return ''.join(random.choice(characters) for _ in range(32))
-
 
 @router.post("/device/sync/all", response_class=HTMLResponse)
 def sync_all_devices(
@@ -166,8 +180,6 @@ def sync_all_devices(
     response = RedirectResponse(url="/device", status_code=status.HTTP_303_SEE_OTHER)
     return response
 
-
-#generate a random password for the device and send it to the device via MQTT. The device will then use this password to authenticate future requests.
 @router.post("/device/sync/{macaddr}", response_class=HTMLResponse)
 def sync(macaddr: str, 
          current_user: User = Depends(get_current_user), 
@@ -189,9 +201,11 @@ def sync(macaddr: str,
     return response
 
 
-# Used by IoT device
+
+# Used by IoT device: macaddr, status, password
 @router.post("/device/sync-confirm")
-def sync_confirm(macaddr: str = Form(...), 
+def sync_confirm(macaddr: str = Form(...),
+                 status: str = Form(...),
                  password: str = Form(...), 
                  db: Session = Depends(get_db)):
     
@@ -204,6 +218,13 @@ def sync_confirm(macaddr: str = Form(...),
     
     if device.password != password:
         device.syncstatus = "desynced"
+
+        # Attempt resync - RISKS UNKNOWN
+        random_password = generate_password()
+        send_mqtt_password(macaddr, random_password)
+        device.password = random_password
+        
     else:
         device.syncstatus = "synced"
+        device.status = status
     db.commit()

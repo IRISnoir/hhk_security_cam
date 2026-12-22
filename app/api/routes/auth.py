@@ -4,6 +4,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.deps import get_current_user
 from app.models import User
 from app.schemas import UserCreate
 from app.auth import hash_password, verify_password, create_access_token
@@ -17,7 +18,6 @@ templates = Jinja2Templates(directory="app/templates")
 @router.get("/register", response_class=HTMLResponse)
 def register_page(request: Request):
     return templates.TemplateResponse(request, "register.html", {"request": request})
-
 
 @router.post("/register")
 def register(
@@ -39,10 +39,10 @@ def register(
     return response
 
 
+
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
     return templates.TemplateResponse(request, "login.html", {"request": request})
-
 
 @router.post("/login")
 def login(
@@ -62,8 +62,20 @@ def login(
     return response
 
 
+
 @router.get("/logout")
 def logout():
     response = RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
     response.delete_cookie(key="access_token")
+    return response
+
+@router.get("/delete_account")
+def delete_account(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    response = RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
+    response.delete_cookie(key="access_token")
+    db.delete(current_user)
+    db.commit()
     return response

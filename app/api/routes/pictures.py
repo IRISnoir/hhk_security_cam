@@ -16,7 +16,6 @@ templates = Jinja2Templates(directory="app/templates")
 PICTURES_DIR = os.path.join(os.path.dirname(__file__), "..", "static", "pictures")
 os.makedirs(PICTURES_DIR, exist_ok=True)
 
-
 @router.get('/picture', response_class=HTMLResponse)
 def picture_page(
     request: Request,
@@ -31,7 +30,6 @@ def picture_page(
         .all()
     )
     return templates.TemplateResponse(request, "pictures/index.html", {"user": current_user.username, "pictures": pictures, "request": request})
-
 
 @router.get('/picture/detail/{pictureName}', response_class=HTMLResponse)
 def picture_page(
@@ -53,8 +51,9 @@ def picture_page(
     return templates.TemplateResponse(request, "pictures/detail.html", {"user": current_user.username, "picture": picture, "device": device, "request": request})
 
 
+
 # curl -X POST http://localhost:8000/picture/upload -F "file=@photo.jpg" -F "macaddr=XX:XX:XX:XX:XX:XX"
-# Used by IoT device
+# Used by IoT device: macaddr, password, file
 @router.post("/picture/upload")
 def add_picture(
     file: UploadFile = File(...),
