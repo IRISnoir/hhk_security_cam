@@ -8,6 +8,7 @@ import string
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import User, ESP32_Devices
+from app.mqtt import mqtt_client
 
 router = APIRouter()
 
@@ -145,12 +146,14 @@ def off_all_devices(
 def send_mqtt_toggle(macaddr: str, message: str):
     topic = f"device/{macaddr}/toggle"
     print(f"Sending MQTT message to topic '{topic}': {message}")
+    mqtt_client.publish(topic, message)
     pass
 
 #password
 def send_mqtt_password(macaddr: str, password: str):
     topic = f"device/{macaddr}/password"
     print(f"Sending MQTT password to topic '{topic}': {password}")
+    mqtt_client.publish(topic, password)
     pass
 
 
@@ -221,10 +224,10 @@ def sync_confirm(macaddr: str = Form(...),
 
         # Attempt resync - RISKS UNKNOWN
         random_password = generate_password()
-        send_mqtt_password(macaddr, random_password)
         device.password = random_password
-        
+        send_mqtt_password(macaddr, random_password)
+        db.commit()
     else:
         device.syncstatus = "synced"
         device.status = status
-    db.commit()
+        db.commit()
