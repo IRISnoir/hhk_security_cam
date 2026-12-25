@@ -76,7 +76,7 @@ def add_picture(
         db.commit()
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Incorrect password.")
 
-    new_filename = f"{macaddr_filename}_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+    new_filename = f"{macaddr_filename}_{datetime.now(timezone.utc).strftime('%Y-%m-%d-%H-%M-%S')}"
 
     file_path = os.path.join(PICTURES_DIR, new_filename)
     with open(file_path, "wb") as buffer:

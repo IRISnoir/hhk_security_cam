@@ -1,7 +1,8 @@
 import paho.mqtt.client as mqtt
-from app.config import MQTT_BROKER, MQTT_USERNAME, MQTT_PASSWORD
+from app.config import MQTT_BROKER, MQTT_USERNAME, MQTT_PASSWORD, MQTT_PORT
 
 broker_address = MQTT_BROKER
+broker_port = MQTT_PORT
 
 def on_connect(client, userdata, flags, rc):
     if rc == 0:
