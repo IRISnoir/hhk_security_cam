@@ -1,15 +1,64 @@
 {% extends "base.html" %}
 
-{% block title %}Login{% endblock %}
+{% block title %}Đăng nhập — HHK Security Cam{% endblock %}
+{% block nav_login %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-header {
+        text-align: center;
+        margin-bottom: 22px;
+    }
+    .auth-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(6, 182, 212, 0.25));
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        margin-bottom: 12px;
+        color: var(--cyan);
+    }
+    .auth-hint {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        text-align: center;
+        font-size: 0.9rem;
+        color: var(--muted);
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<h2>Login</h2>
-<form method="post" action="/login">
-    <label for="username">Username</label>
-    <input type="text" id="username" name="username" placeholder="username" required>
-    <label for="password">Password</label>
-    <input type="password" id="password" name="password" placeholder="password" required>
-    <button type="submit">Login</button>
-</form>
-<p class="links"><a href="/register">Need an account? Register</a></p>
+<div class="container-narrow">
+    <div class="card">
+        <div class="auth-header">
+            <div class="auth-badge" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+            </div>
+            <h2>Đăng nhập hệ thống</h2>
+            <p class="card-subtitle">Truy cập Trung tâm điều khiển &amp; Lịch sử giám sát ESP32</p>
+        </div>
+
+        <form method="post" action="/login">
+            <label for="username">Tên đăng nhập</label>
+            <input type="text" id="username" name="username" placeholder="Nhập tên đăng nhập" autocomplete="username" required>
+
+            <label for="password">Mật khẩu</label>
+            <input type="password" id="password" name="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+
+            <button type="submit" class="full" style="margin-top: 6px;">Đăng nhập</button>
+        </form>
+
+        <div class="auth-hint">
+            Chưa có tài khoản? <a href="/register"><strong>Đăng ký ngay</strong></a>
+        </div>
+    </div>
+</div>
 {% endblock %}
