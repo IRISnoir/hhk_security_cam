@@ -149,14 +149,12 @@ def send_mqtt_toggle(macaddr: str, message: str):
     topic = f"device/{macaddr}/toggle"
     print(f"Sending MQTT message to topic '{topic}': {message}")
     mqtt_client.publish(topic, message)
-    pass
 
 #password
 def send_mqtt_password(macaddr: str, password: str):
     topic = f"device/{macaddr}/password"
     print(f"Sending MQTT password to topic '{topic}': {password}")
     mqtt_client.publish(topic, password)
-    pass
 
 
 
