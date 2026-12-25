@@ -32,7 +32,7 @@ def register(
         )
     
     user_in = UserCreate(username=username, password=password)
-    user = User(username=user_in.username, password=hash_password(user_in.password))
+    user = User(username=user_in.username, password=hash_password(user_in.password), warning='off')
     db.add(user)
     db.commit()
     response = RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
@@ -62,6 +62,15 @@ def login(
     return response
 
 
+@router.post("/confirm-safety")
+def confirm_safety(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_user.warning = "off"
+    db.commit()
+    response = RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
+    return response
 
 @router.get("/logout")
 def logout():

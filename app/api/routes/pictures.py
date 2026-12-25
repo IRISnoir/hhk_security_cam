@@ -71,12 +71,19 @@ def add_picture(
     if not device:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found.")
 
+    user = db.query(User).filter(User.username == device.username).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+
     if device.password != password:
         device.syncstatus = "desynced"
         db.commit()
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Incorrect password.")
 
-    new_filename = f"{macaddr_filename}_{datetime.now(timezone.utc).strftime('%Y-%m-%d-%H-%M-%S')}"
+    user.warning = "on"
+    db.commit()
+
+    new_filename = f"{macaddr_filename}_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
 
     file_path = os.path.join(PICTURES_DIR, new_filename)
     with open(file_path, "wb") as buffer:

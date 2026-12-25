@@ -1,75 +1,95 @@
 {% extends "base.html" %}
 
-{% block title %}Devices{% endblock %}
+{% block title %}Quản lý Thiết bị — HHK Security Cam{% endblock %}
+{% block nav_device %}active{% endblock %}
 
 {% block content %}
-<h2>Devices</h2>
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h1 style="font-size:1.4rem;margin-bottom:2px;">Quản lý thiết bị ESP32</h1>
+                <p class="card-subtitle">Bật/tắt, đồng bộ mật khẩu và theo dõi trạng thái MQTT của từng camera.</p>
+            </div>
+            <div class="actions">
+                <a href="/" class="btn small ghost">← Về Trung tâm Giám sát</a>
+                <a href="/device/register" class="btn small">+ Đăng ký thiết bị mới</a>
+            </div>
+        </div>
 
-{% if devices %}
-<table>
-    <thead>
-        <tr>
-            <th>Device</th>
-            <th>Status</th>
-            <th>Sync</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for device in devices %}
-        <tr>
-            <td>
-                {% if device.nickname %}{{ device.nickname }} <span class="muted">({{ device.macaddr }})</span>
-                {% else %}{{ device.macaddr }}{% endif %}
-            </td>
-            <td>
-                <span class="badge {{ 'on' if device.status == 'on' else 'off' }}">{{ device.status }}</span>
-            </td>
-            <td>
-                {% if device.syncstatus == "synced" %}
-                <span class="badge synced">Synced</span>
-                {% else %}
-                <span class="badge desynced">Desynced</span>
-                {% endif %}
-            </td>
-            <td>
-                <div class="actions">
-                    <form method="post" action="/device/sync/{{ device.macaddr }}" class="inline-form">
-                        <button type="submit" class="small secondary">Resync</button>
-                    </form>
-                    <form method="post" action="/device/toggle" class="inline-form">
-                        <input type="hidden" name="macaddr" value="{{ device.macaddr }}">
-                        <button type="submit" class="small secondary">Toggle</button>
-                    </form>
-                    <form method="post" action="/device/deregister" class="inline-form">
-                        <input type="hidden" name="macaddr" value="{{ device.macaddr }}">
-                        <button type="submit" class="small danger">Deregister</button>
-                    </form>
-                </div>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+        {% if devices %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Thiết bị</th>
+                        <th>Địa chỉ MAC</th>
+                        <th>Trạng thái</th>
+                        <th>Đồng bộ</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for device in devices %}
+                    <tr data-device-row
+                        data-mac="{{ device.macaddr }}"
+                        data-nickname="{{ device.nickname or '' }}"
+                        data-status="{{ device.status }}"
+                        data-sync="{{ device.syncstatus }}">
+                        <td><strong>{{ device.nickname if device.nickname else "Camera chưa đặt tên" }}</strong></td>
+                        <td class="mono muted">{{ device.macaddr }}</td>
+                        <td>
+                            <span class="badge {{ 'on' if device.status == 'on' else 'off' }}">
+                                {{ 'ON' if device.status == 'on' else 'OFF' }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if device.syncstatus == "synced" %}
+                            <span class="badge synced">Đã đồng bộ</span>
+                            {% else %}
+                            <span class="badge desynced">Chưa đồng bộ</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="actions">
+                                <form method="post" action="/device/toggle" class="inline-form">
+                                    <input type="hidden" name="macaddr" value="{{ device.macaddr }}">
+                                    <button type="submit" class="small {{ 'danger' if device.status == 'on' else 'success' }}">
+                                        {{ 'Tắt (OFF)' if device.status == 'on' else 'Bật (ON)' }}
+                                    </button>
+                                </form>
+                                <form method="post" action="/device/sync/{{ device.macaddr }}" class="inline-form">
+                                    <button type="submit" class="small secondary">Đồng bộ lại</button>
+                                </form>
+                                <form method="post" action="/device/deregister" class="inline-form" onsubmit="return confirm('Hủy đăng ký thiết bị {{ device.macaddr }}?');">
+                                    <input type="hidden" name="macaddr" value="{{ device.macaddr }}">
+                                    <button type="submit" class="small ghost">Gỡ bỏ</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
 
-<div class="actions" style="margin-bottom: 1.25rem;">
-    <form method="post" action="/device/on_all" class="inline-form">
-        <button type="submit">All devices on</button>
-    </form>
-    <form method="post" action="/device/off_all" class="inline-form">
-        <button type="submit" class="secondary">All devices off</button>
-    </form>
-    <form method="post" action="/device/sync/all" class="inline-form">
-        <button type="submit" class="secondary">Sync all devices</button>
-    </form>
-</div>
-{% else %}
-<div class="empty">
-    <p>No devices registered yet.</p>
-</div>
-{% endif %}
-
-<div class="links">
-    <a href="/device/register">+ Register a new device</a>
+        <div class="actions" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+            <form method="post" action="/device/on_all" class="inline-form">
+                <button type="submit" class="success">Bật tất cả (ON)</button>
+            </form>
+            <form method="post" action="/device/off_all" class="inline-form">
+                <button type="submit" class="danger">Tắt tất cả (OFF)</button>
+            </form>
+            <form method="post" action="/device/sync/all" class="inline-form">
+                <button type="submit" class="secondary">Đồng bộ tất cả thiết bị</button>
+            </form>
+        </div>
+        {% else %}
+        <div class="empty">
+            <p style="margin-bottom: 12px;">Chưa có thiết bị ESP32 nào được đăng ký.</p>
+            <a href="/device/register" class="btn small">+ Đăng ký thiết bị đầu tiên</a>
+        </div>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

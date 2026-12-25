@@ -1,34 +1,1774 @@
 {% extends "base.html" %}
 
-{% block title %}HHK Security Cam{% endblock %}
+{% block title %}{% if user %}Trung tâm Giám sát — HHK Security Cam{% else %}HHK Security Cam{% endif %}{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Landing (Guest) */
+    .hero {
+        max-width: 960px;
+        margin: 48px auto;
+        padding: 0 16px;
+    }
+
+    .hero-card {
+        text-align: center;
+        padding: 46px 28px;
+        margin-bottom: 24px;
+    }
+
+    .hero-card h1 {
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+
+    .hero-card p {
+        max-width: 620px;
+        margin: 0 auto 24px;
+        font-size: 1rem;
+    }
+
+    .hero-actions {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .hero-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .hero-list {
+        list-style: none;
+        margin-top: 12px;
+        display: grid;
+        gap: 8px;
+    }
+
+    .hero-list li {
+        padding: 10px 12px;
+        border-radius: 9px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        font-size: 0.9rem;
+        color: #cbd5e1;
+    }
+
+    /* Dashboard Header & Module Tabs */
+    .dash-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+
+    .module-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 22px;
+    }
+
+    .module-tab {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        text-align: left;
+        padding: 15px 18px;
+        border-radius: var(--radius);
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--text);
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s, transform 0.08s;
+    }
+
+    .module-tab:hover {
+        background: var(--card-2);
+        border-color: var(--border-strong);
+    }
+
+    .module-tab.active {
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(19, 28, 46, 0.95));
+        border-color: rgba(59, 130, 246, 0.65);
+        box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25), var(--shadow);
+    }
+
+    .module-num {
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 1rem;
+        background: var(--card-2);
+        border: 1px solid var(--border-strong);
+        color: var(--cyan);
+        flex-shrink: 0;
+    }
+
+    .module-tab.active .module-num {
+        background: var(--accent);
+        border-color: #60a5fa;
+        color: #fff;
+    }
+
+    .module-tab-title {
+        font-size: 1rem;
+        font-weight: 700;
+        display: block;
+    }
+
+    .module-tab-desc {
+        font-size: 0.82rem;
+        color: var(--muted);
+        font-weight: 400;
+        display: block;
+        margin-top: 2px;
+    }
+
+    .module-panel {
+        display: none;
+    }
+
+    .module-panel.active {
+        display: grid;
+        gap: 20px;
+    }
+
+    .submodule-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 6px;
+    }
+
+    /* Module 1.1: Camera & Clock */
+    .m1-top-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+        gap: 18px;
+        align-items: stretch;
+    }
+
+    .camera-viewport {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border-radius: 12px;
+        overflow: hidden;
+        background:
+            radial-gradient(circle at 50% 45%, rgba(30, 58, 138, 0.28), transparent 60%),
+            #050811;
+        border: 1px solid var(--border-strong);
+        display: grid;
+        place-items: center;
+    }
+
+    .camera-viewport img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: none;
+    }
+
+    .camera-viewport.streaming img {
+        display: block;
+    }
+
+    .camera-viewport.streaming .camera-placeholder {
+        display: none;
+    }
+
+    .camera-placeholder {
+        text-align: center;
+        padding: 24px;
+        color: var(--muted);
+        max-width: 420px;
+    }
+
+    .camera-placeholder svg {
+        color: #475569;
+        margin-bottom: 10px;
+    }
+
+    .camera-hud-top {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        pointer-events: none;
+    }
+
+    .hud-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(5, 8, 17, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #e2e8f0;
+        backdrop-filter: blur(6px);
+    }
+
+    .rec-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #64748b;
+    }
+
+    .rec-dot.live {
+        background: var(--danger);
+        box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+        animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+
+        0%,
+        100% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.35;
+        }
+    }
+
+    .stream-controls {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .stream-controls input[type="url"] {
+        flex: 1;
+        min-width: 210px;
+        margin-bottom: 0;
+    }
+
+    /* Clock Card */
+    .clock-panel {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 14px;
+    }
+
+    .clock-box {
+        background: linear-gradient(160deg, #0d1628, #14223a);
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        padding: 20px 16px;
+        text-align: center;
+    }
+
+    .clock-time {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(2rem, 3.2vw, 2.75rem);
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: #f8fafc;
+        line-height: 1.1;
+    }
+
+    .clock-time .sec {
+        color: var(--cyan);
+    }
+
+    .clock-date {
+        margin-top: 8px;
+        font-size: 0.92rem;
+        color: #cbd5e1;
+        font-weight: 500;
+    }
+
+    .clock-tz {
+        margin-top: 4px;
+        font-size: 0.78rem;
+        color: var(--subtle);
+    }
+
+    .quick-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .mini-stat {
+        padding: 12px;
+        border-radius: 10px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+    }
+
+    .mini-stat-label {
+        font-size: 0.75rem;
+        color: var(--muted);
+    }
+
+    .mini-stat-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-top: 2px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Module 1.2: Sensors & Control */
+    .sensor-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 18px;
+    }
+
+    .sensor-card {
+        padding: 18px;
+        border-radius: 12px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition: border-color 0.2s, background 0.2s;
+    }
+
+    .sensor-card.motion-alert {
+        border-color: rgba(239, 68, 68, 0.75);
+        background: linear-gradient(160deg, rgba(127, 29, 29, 0.35), rgba(15, 23, 42, 0.95));
+        box-shadow: 0 0 24px rgba(239, 68, 68, 0.16);
+    }
+
+    .sensor-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .sensor-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+    }
+
+    .sensor-icon.light {
+        background: var(--warning-bg);
+        color: #fbbf24;
+    }
+
+    .sensor-icon.motion {
+        background: var(--success-bg);
+        color: #4ade80;
+    }
+
+    .sensor-card.motion-alert .sensor-icon.motion {
+        background: var(--danger-bg);
+        color: #f87171;
+    }
+
+    .sensor-icon.temp {
+        background: var(--purple-bg);
+        color: #c4b5fd;
+    }
+
+    .sensor-value {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--text);
+        line-height: 1.1;
+    }
+
+    .sensor-unit {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--muted);
+        margin-left: 4px;
+    }
+
+    .meter-track {
+        width: 100%;
+        height: 8px;
+        border-radius: 999px;
+        background: #1e293b;
+        overflow: hidden;
+    }
+
+    .meter-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.35s ease;
+    }
+
+    .meter-fill.light {
+        background: linear-gradient(90deg, #d97706, #fde047);
+    }
+
+    .meter-fill.temp {
+        background: linear-gradient(90deg, #38bdf8, #a78bfa, #ef4444);
+    }
+
+    .control-section {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+        gap: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+    }
+
+    .control-box {
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+    }
+
+    .big-toggle-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .big-toggle-row form {
+        width: 100%;
+    }
+
+    .big-toggle-row button {
+        width: 100%;
+        padding: 14px 16px;
+        font-size: 0.95rem;
+    }
+
+    .device-quick-list {
+        display: grid;
+        gap: 8px;
+        margin-top: 10px;
+        max-height: 220px;
+        overflow-y: auto;
+    }
+
+    .device-quick-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 9px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        flex-wrap: wrap;
+    }
+
+    .device-quick-info {
+        min-width: 0;
+    }
+
+    .device-quick-name {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: var(--text);
+    }
+
+    .device-quick-mac {
+        font-family: var(--mono);
+        font-size: 0.78rem;
+        color: var(--muted);
+    }
+
+    /* Module 2.1: History grouped by day */
+    .history-toolbar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+
+    .history-toolbar input[type="date"] {
+        width: auto;
+        min-width: 170px;
+        margin-bottom: 0;
+    }
+
+    .day-groups {
+        display: grid;
+        gap: 12px;
+    }
+
+    details.day-group {
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    details.day-group summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 13px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-weight: 700;
+        background: rgba(24, 35, 56, 0.7);
+        user-select: none;
+    }
+
+    details.day-group summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .day-summary-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .day-chevron {
+        color: var(--muted);
+        transition: transform 0.15s;
+        font-size: 0.85rem;
+    }
+
+    details.day-group[open] .day-chevron {
+        transform: rotate(90deg);
+    }
+
+    .pic-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .pic-card {
+        display: block;
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--text);
+        transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .pic-card:hover {
+        border-color: var(--cyan);
+        transform: translateY(-2px);
+        text-decoration: none;
+    }
+
+    .pic-card img {
+        width: 100%;
+        height: 124px;
+        object-fit: cover;
+        display: block;
+        background: #050811;
+    }
+
+    .pic-card-body {
+        padding: 10px;
+    }
+
+    .pic-time {
+        font-family: var(--mono);
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--cyan);
+    }
+
+    .pic-device {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Module 2.2: Sensor Chart */
+    .chart-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+
+    .btn-group {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 10px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        gap: 3px;
+    }
+
+    .range-btn {
+        padding: 6px 12px;
+        font-size: 0.82rem;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--muted);
+        border: none;
+    }
+
+    .range-btn:hover {
+        background: var(--card-2);
+        color: var(--text);
+    }
+
+    .range-btn.active {
+        background: var(--accent);
+        color: #fff;
+    }
+
+    .series-toggles {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .series-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--text);
+        cursor: pointer;
+    }
+
+    .series-chip.off {
+        opacity: 0.45;
+    }
+
+    .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        display: inline-block;
+    }
+
+    .chart-wrap {
+        position: relative;
+        width: 100%;
+        height: 310px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+    }
+
+    #sensorChart {
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+
+    .chart-tooltip {
+        position: absolute;
+        pointer-events: none;
+        display: none;
+        z-index: 10;
+        min-width: 170px;
+        padding: 10px 12px;
+        border-radius: 9px;
+        background: rgba(11, 17, 32, 0.95);
+        border: 1px solid var(--border-strong);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+        font-size: 0.82rem;
+        color: var(--text);
+    }
+
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+    }
+
+    .kpi-card {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+    }
+
+    .kpi-label {
+        font-size: 0.78rem;
+        color: var(--muted);
+    }
+
+    .kpi-val {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 1.2rem;
+        font-weight: 700;
+        margin-top: 3px;
+    }
+
+    .kpi-sub {
+        font-size: 0.76rem;
+        color: var(--subtle);
+        margin-top: 2px;
+    }
+
+    @media (max-width: 960px) {
+
+        .m1-top-grid,
+        .control-section,
+        .hero-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .sensor-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 640px) {
+        .module-tabs {
+            grid-template-columns: 1fr;
+        }
+
+        .kpi-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
 
 {% block content %}
 {% if user %}
-<h1>HHK Security Cam</h1>
-<p>Welcome, <strong class="muted">{{ user.username }}</strong></p>
+<div class="container">
+    {% if user.warning == "on" %}
+    <div class="warning-flash" id="warningFlash">⚠ Cảnh báo: cần chú ý</div>
+    {% endif %}
+    <div class="dash-head">
+        <div>
+            <h1>Bảng điều khiển giám sát ESP32</h1>
+            <p>Xin chào <strong style="color: var(--text);">{{ user.username }}</strong> — Quản lý camera trực tuyến,
+                cảm biến và lịch sử ghi hình.</p>
+        </div>
+        <div class="actions">
+            <a href="/device/register" class="btn small secondary">+ Thêm thiết bị ESP32</a>
+            <a href="/picture" class="btn small ghost">Mở kho ảnh đầy đủ</a>
+        </div>
+    </div>
 
-<div class="actions" style="margin-bottom: 1.25rem;">
-    <form method="post" action="/device/on_all" class="inline-form">
-        <button type="submit">All devices on</button>
-    </form>
-    <form method="post" action="/device/off_all" class="inline-form">
-        <button type="submit" class="secondary">All devices off</button>
-    </form>
-</div>
+    <!-- Thanh chuyển 2 Module chính -->
+    <div class="module-tabs" role="tablist" aria-label="2 Module chức năng chính">
+        <button type="button" class="module-tab active" role="tab" aria-selected="true" data-target="module-1">
+            <span class="module-num">1</span>
+            <span>
+                <span class="module-tab-title">Trung tâm Điều khiển &amp; Quan sát</span>
+                <span class="module-tab-desc">Camera ESP32 • Giờ:Phút:Giây • Cảm biến &amp; Điều khiển ON/OFF</span>
+            </span>
+        </button>
+        <button type="button" class="module-tab" role="tab" aria-selected="false" data-target="module-2">
+            <span class="module-num">2</span>
+            <span>
+                <span class="module-tab-title">Lịch sử &amp; Biểu đồ Cảm biến</span>
+                <span class="module-tab-desc">Ảnh đóng gói theo ngày (HH:MM:SS) • Biểu đồ tăng giảm sensor</span>
+            </span>
+        </button>
+    </div>
 
-<div class="links">
-    <a href="/device">Manage Devices</a>
-    <a href="/picture">View Pictures</a>
-    <a href="/logout">Logout</a>
-    <a href="/delete_account">Delete Account</a>
+    <!-- ==================== MODULE 1 ==================== -->
+    <section id="module-1" class="module-panel active" role="tabpanel">
+        <!-- Module con 1.1: Màn hình Camera ESP32 & Khung giờ phút giây -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <span class="submodule-label">Module 1.1 • Quan sát trực tiếp &amp; Thời gian</span>
+                    <h2 class="card-title">Màn hình kết nối Camera ESP32 &amp; Đồng hồ hệ thống</h2>
+                </div>
+                <span class="badge info" id="streamStatusBadge">Chờ kết nối stream</span>
+            </div>
+
+            <div class="m1-top-grid">
+                <div>
+                    <div class="camera-viewport" id="cameraViewport">
+                        <img id="cameraStreamImg" alt="Luồng video camera ESP32">
+                        <div class="camera-placeholder" id="cameraPlaceholder">
+                            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M23 7l-7 5 7 5V7z" />
+                                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                            </svg>
+                            <h3 style="color: #e2e8f0;">Chưa kết nối luồng hình ảnh ESP32</h3>
+                            <p style="font-size: 0.86rem; margin-top: 6px;">
+                                Nhập địa chỉ stream MJPEG của ESP32-CAM bên dưới (ví dụ <span
+                                    class="mono">http://192.168.1.50:81/stream</span>) để quan sát trực tiếp trên trình
+                                duyệt.
+                            </p>
+                        </div>
+                        <div class="camera-hud-top">
+                            <span class="hud-chip">
+                                <span class="rec-dot" id="recDot"></span>
+                                <span id="hudCamLabel">ESP32-CAM • STANDBY</span>
+                            </span>
+                            <span class="hud-chip mono" id="hudTimestamp">--:--:--</span>
+                        </div>
+                    </div>
+
+                    <div class="stream-controls">
+                        <input type="url" id="streamUrlInput"
+                            placeholder="URL stream ESP32 (vd: http://192.168.1.50:81/stream)">
+                        <button type="button" class="small" id="btnConnectStream">Kết nối</button>
+                        <button type="button" class="small secondary" id="btnReloadStream">Tải lại</button>
+                        <button type="button" class="small ghost" id="btnDisconnectStream">Ngắt</button>
+                    </div>
+                </div>
+
+                <!-- Khung Giờ:Phút:Giây -->
+                <div class="clock-panel">
+                    <div class="clock-box">
+                        <div class="submodule-label" style="justify-content: center; margin-bottom: 10px;">Giờ : Phút :
+                            Giây</div>
+                        <div class="clock-time" id="liveClock">00:00:<span class="sec">00</span></div>
+                        <div class="clock-date" id="liveDate">Đang tải ngày...</div>
+                        <div class="clock-tz" id="liveTz">Múi giờ cục bộ</div>
+                    </div>
+
+                    <div class="quick-stats">
+                        <div class="mini-stat">
+                            <div class="mini-stat-label">Thiết bị đã đăng ký</div>
+                            <div class="mini-stat-value" id="statDeviceTotal">--</div>
+                        </div>
+                        <div class="mini-stat">
+                            <div class="mini-stat-label">Đang bật (ON)</div>
+                            <div class="mini-stat-value" style="color: #4ade80;" id="statDeviceOn">--</div>
+                        </div>
+                        <div class="mini-stat">
+                            <div class="mini-stat-label">Tổng ảnh đã lưu</div>
+                            <div class="mini-stat-value" style="color: var(--cyan);" id="statPictureTotal">--</div>
+                        </div>
+                        <div class="mini-stat">
+                            <div class="mini-stat-label">Cảnh báo chuyển động trong ngày</div>
+                            <div class="mini-stat-value" style="color: #fbbf24;" id="statMotionCount">{{
+                                motion_count_today }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Module con 1.2: Cảm biến & Điều khiển ON/OFF -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <span class="submodule-label">Module 1.2 • Giám sát cảm biến &amp; Điều khiển MQTT</span>
+                    <h2 class="card-title">Chỉ số sensor thời gian thực &amp; Nút điều khiển ON/OFF ESP32</h2>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+                <label for="deviceSelect" style="margin:0;white-space:nowrap;">Chọn thiết bị:</label>
+                <select id="deviceSelect"
+                    style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:var(--bg-elev);color:var(--text);font-size:1rem;">
+                    <option value="">Chọn thiết bị</option>
+                    {% for d in devices %}
+                    <option value="{{ d.macaddr }}">{{ d.nickname or d.macaddr }} ({{ d.macaddr }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="sensor-grid">
+                <!-- Sensor cảnh báo phát hiện chuyển động -->
+                <div class="sensor-card {% if user.warning == 'on' %}motion-alert{% endif %}" id="motionCard">
+                    <div class="sensor-head">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span class="sensor-icon motion" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                                </svg>
+                            </span>
+                            <div>
+                                <div style="font-weight:700;font-size:0.95rem;">Phát hiện chuyển động</div>
+                                <div style="font-size:0.78rem;color:var(--muted);">Cảm biến PIR</div>
+                            </div>
+                        </div>
+                        <span class="badge {% if user.warning == 'on' %}alert{% else %}ok{% endif %}"
+                            id="motionStatusBadge">{% if user.warning == 'on' %}CẢNH BÁO!{% else %}An toàn{% endif
+                            %}</span>
+                    </div>
+                    <div>
+                        <div style="font-size:1.18rem;font-weight:700;{% if user.warning == 'on' %}color:#fca5a5;{% endif %}"
+                            id="motionHeadline">{% if user.warning == 'on' %}Cảnh báo: cần chú ý{% else %}Không phát
+                            hiện chuyển động{% endif %}</div>
+                        <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;" id="motionLastTime">Lần cảnh
+                            báo gần nhất: {{ latest_picture_time or 'Chưa có' }}<br>Camera: {% if latest_cam_nickname
+                            %}{{ latest_cam_nickname }} ({{ latest_cam_mac }}){% else %}{{ latest_cam_mac }}{% endif %}
+                        </div>
+                    </div>
+                    <div class="actions" style="margin-top:auto;">
+                        <form method="post" action="/confirm-safety">
+                            <button type="submit" class="small secondary" {% if user.warning !='on' %}disabled{% endif
+                                %}>Xác nhận an toàn</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Sensor ánh sáng -->
+                <div class="sensor-card">
+                    <div class="sensor-head">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span class="sensor-icon light" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="5" />
+                                    <line x1="12" y1="1" x2="12" y2="3" />
+                                    <line x1="12" y1="21" x2="12" y2="23" />
+                                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                                    <line x1="1" y1="12" x2="3" y2="12" />
+                                    <line x1="21" y1="12" x2="23" y2="12" />
+                                </svg>
+                            </span>
+                            <div>
+                                <div style="font-weight:700;font-size:0.95rem;">Cảm biến ánh sáng</div>
+                                <div style="font-size:0.78rem;color:var(--muted);">LDR / Quang trở (BH1750)</div>
+                            </div>
+                        </div>
+                        <span class="badge warn" id="lightStatusBadge" {% if not latest_log %}style="display:none;"{% endif %}>Bình thường</span>
+                    </div>
+                    <div>
+                        <span class="sensor-value" id="lightValue">{{ latest_log.lightSensor if latest_log else 'N/A'
+                            }}</span><span class="sensor-unit">lux</span>
+                    </div>
+                    <div class="meter-track">
+                        <div class="meter-fill light" id="lightBar"
+                            style="width: {{ (latest_log.lightSensor|int / 1000 * 100)|round if latest_log and latest_log.lightSensor else 0 }}%;">
+                        </div>
+                    </div>
+                    <div style="font-size:0.78rem;color:var(--subtle);" id="lightMeta">Cập nhật lúc {{
+                        latest_log.time.strftime('%H:%M:%S %d/%m/%Y') if latest_log else '--:--:--' }} • Dải đo 0
+                        – 1000 lux</div>
+                </div>
+
+                <!-- Sensor nhiệt độ thiết bị -->
+                <div class="sensor-card">
+                    <div class="sensor-head">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span class="sensor-icon temp" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+                                </svg>
+                            </span>
+                            <div>
+                                <div style="font-weight:700;font-size:0.95rem;">Nhiệt độ thiết bị</div>
+                                <div style="font-size:0.78rem;color:var(--muted);">Chip ESP32 / Bo mạch</div>
+                            </div>
+                        </div>
+                        <span class="badge ok" id="tempStatusBadge" {% if not latest_log %}style="display:none;"{% endif %}>Ổn định</span>
+                    </div>
+                    <div>
+                        <span class="sensor-value" id="tempValue">{{ latest_log.temperature if latest_log else 'N/A'
+                            }}</span><span class="sensor-unit">°C</span>
+                    </div>
+                    <div class="meter-track">
+                        <div class="meter-fill temp" id="tempBar"
+                            style="width: {{ (latest_log.temperature|float / 80 * 100)|round if latest_log and latest_log.temperature else 0 }}%;">
+                        </div>
+                    </div>
+                    <div style="font-size:0.78rem;color:var(--subtle);" id="tempMeta">Cập nhật lúc {{
+                        latest_log.time.strftime('%H:%M:%S %d/%m/%Y') if latest_log else '--:--:--' }} • Ngưỡng
+                        cảnh báo 65°C</div>
+                </div>
+            </div>
+
+            <!-- Điều khiển ON/OFF Publish MQTT về ESP32 -->
+            <div class="control-section">
+                <div class="control-box">
+                    <div style="font-weight:700;font-size:0.98rem;">Điều khiển toàn bộ thiết bị (MQTT Publish)</div>
+                    <p style="font-size:0.82rem;margin-top:3px;">
+                        Gửi lệnh <span class="mono">"on"</span> / <span class="mono">"off"</span> tới topic <span
+                            class="mono">device/{macaddr}/toggle</span> của toàn bộ ESP32 thuộc tài khoản.
+                    </p>
+                    <div class="big-toggle-row">
+                        <form method="post" action="/device/on_all">
+                            <button type="submit" class="success">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                                    <line x1="12" y1="2" x2="12" y2="12" />
+                                </svg>
+                                BẬT TẤT CẢ (ON)
+                            </button>
+                        </form>
+                        <form method="post" action="/device/off_all">
+                            <button type="submit" class="danger">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                                    <line x1="12" y1="2" x2="12" y2="12" />
+                                </svg>
+                                TẮT TẤT CẢ (OFF)
+                            </button>
+                        </form>
+                    </div>
+                    <div class="links" style="margin-top:12px;">
+                        <a href="/device">→ Quản lý chi tiết &amp; đồng bộ mật khẩu thiết bị</a>
+                    </div>
+                </div>
+
+                <div class="control-box">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                        <div style="font-weight:700;font-size:0.98rem;">Điều khiển từng camera ESP32</div>
+                        <a href="/device/register" style="font-size:0.82rem;font-weight:600;">+ Đăng ký thêm</a>
+                    </div>
+                    <div class="device-quick-list" id="deviceQuickList">
+                        <div class="muted" style="font-size:0.86rem;padding:12px 0;">Đang tải danh sách thiết bị từ máy
+                            chủ...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== MODULE 2 ==================== -->
+    <section id="module-2" class="module-panel" role="tabpanel">
+        <!-- Module con 2.1: Lịch sử lưu hình ảnh đóng gói theo ngày -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <span class="submodule-label">Module 2.1 • Lưu trữ &amp; Tra cứu hình ảnh</span>
+                    <h2 class="card-title">Lịch sử lưu hình ảnh (đóng gói theo ngày, hiển thị giờ:phút:giây)</h2>
+                </div>
+                <a href="/picture" class="btn small secondary">Mở trang /picture</a>
+            </div>
+
+            <div class="history-toolbar">
+                <label for="historyDateFilter" style="margin:0;white-space:nowrap;">Lọc theo ngày:</label>
+                <input type="date" id="historyDateFilter">
+                <button type="button" class="small ghost" id="btnClearDateFilter">Hiển thị tất cả</button>
+                <span class="badge info" id="historyCountBadge">Đang tải...</span>
+            </div>
+
+            <div class="day-groups" id="dashboardHistoryContainer">
+                <div class="empty">
+                    <p>Đang tải dữ liệu hình ảnh từ <span class="mono">/picture</span>...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Module con 2.2: Biểu đồ tăng giảm của sensor -->
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <span class="submodule-label">Module 2.2 • Phân tích xu hướng cảm biến</span>
+                    <h2 class="card-title">Biểu đồ tăng giảm chỉ số Sensor</h2>
+                    <p class="card-subtitle">Theo dõi biến động ánh sáng (Lux), nhiệt độ thiết bị (°C) và tần suất phát
+                        hiện chuyển động.</p>
+                </div>
+                <span class="badge warn">Biểu đồ mô phỏng (sẵn sàng gắn API)</span>
+            </div>
+
+            <div class="chart-controls">
+                <div class="btn-group" role="group" aria-label="Khung thời gian">
+                    <button type="button" class="range-btn active" data-range="1h">1 giờ</button>
+                    <button type="button" class="range-btn" data-range="24h">24 giờ</button>
+                    <button type="button" class="range-btn" data-range="7d">7 ngày</button>
+                </div>
+
+                <div class="series-toggles">
+                    <button type="button" class="series-chip" data-series="light">
+                        <span class="swatch" style="background:#f59e0b;"></span> Ánh sáng (Lux)
+                    </button>
+                    <button type="button" class="series-chip" data-series="temp">
+                        <span class="swatch" style="background:#38bdf8;"></span> Nhiệt độ (°C)
+                    </button>
+                    <button type="button" class="series-chip" data-series="motion">
+                        <span class="swatch" style="background:#ef4444;"></span> Chuyển động
+                    </button>
+                </div>
+            </div>
+
+            <div class="chart-wrap">
+                <canvas id="sensorChart"></canvas>
+                <div class="chart-tooltip" id="chartTooltip"></div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Ánh sáng (TB / Cao nhất)</div>
+                    <div class="kpi-val" style="color:#fbbf24;" id="kpiLight">--</div>
+                    <div class="kpi-sub" id="kpiLightMin">Thấp nhất: --</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Nhiệt độ TB</div>
+                    <div class="kpi-val" style="color:#7dd3fc;" id="kpiTemp">--</div>
+                    <div class="kpi-sub" id="kpiTempRange">Min -- / Max --</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Tổng phát hiện chuyển động</div>
+                    <div class="kpi-val" style="color:#f87171;" id="kpiMotion">--</div>
+                    <div class="kpi-sub" id="kpiRangeLabel">Trong 1 giờ gần nhất</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Cập nhật mô phỏng</div>
+                    <div class="kpi-val" style="color:#4ade80;" id="kpiUpdated">--:--:--</div>
+                    <div class="kpi-sub">Tự làm mới khi mở biểu đồ</div>
+                </div>
+            </div>
+        </div>
+    </section>
 </div>
 {% else %}
-<h1>HHK Security Cam</h1>
-<p class="muted">Please log in or create an account to manage your cameras.</p>
+<!-- Trang chủ khi chưa đăng nhập -->
+<div class="hero">
+    <div class="card hero-card">
+        <span class="badge info" style="margin-bottom: 14px;">Hệ thống Camera An ninh IoT</span>
+        <h1>HHK Security Cam</h1>
+        <p>
+            Nền tảng điều khiển, quan sát trực tiếp camera ESP32 qua MQTT và lưu trữ lịch sử hình ảnh, theo dõi cảm biến
+            theo thời gian thực.
+        </p>
+        <div class="hero-actions">
+            <a href="/login" class="btn">Đăng nhập ngay</a>
+            <a href="/register" class="btn secondary">Đăng ký tài khoản</a>
+        </div>
+    </div>
 
-<div class="links">
-    <a href="/login">Login</a>
-    <a href="/register">Register</a>
+    <div class="hero-grid">
+        <div class="card">
+            <span class="submodule-label">Module 1</span>
+            <h3>Trung tâm Điều khiển &amp; Quan sát</h3>
+            <ul class="hero-list">
+                <li><strong>1.1 Quan sát &amp; Thời gian:</strong> Màn hình kết nối stream camera ESP32 và khung
+                    giờ:phút:giây trực tiếp.</li>
+                <li><strong>1.2 Cảm biến &amp; Điều khiển:</strong> Chỉ số ánh sáng, cảnh báo chuyển động, nhiệt độ
+                    thiết bị và nút ON/OFF publish MQTT về ESP32.</li>
+            </ul>
+        </div>
+        <div class="card">
+            <span class="submodule-label">Module 2</span>
+            <h3>Lịch sử &amp; Biểu đồ Cảm biến</h3>
+            <ul class="hero-list">
+                <li><strong>2.1 Lịch sử hình ảnh:</strong> Ảnh chụp từ ESP32 đóng gói theo từng ngày, hiển thị chính xác
+                    giờ:phút:giây.</li>
+                <li><strong>2.2 Biểu đồ tăng giảm sensor:</strong> Theo dõi xu hướng ánh sáng, nhiệt độ và chuyển động
+                    theo 1 giờ / 24 giờ / 7 ngày.</li>
+            </ul>
+        </div>
+    </div>
 </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if user %}
+<script>
+    (() => {
+        const pad = (n) => String(n).padStart(2, '0');
+        const formatHMS = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        const formatDMY = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+
+        /* ===== Chuyển đổi giữa 2 Module chính ===== */
+        const tabs = document.querySelectorAll('.module-tab');
+        const panels = document.querySelectorAll('.module-panel');
+        function activateModule(id) {
+            tabs.forEach(t => {
+                const on = t.dataset.target === id;
+                t.classList.toggle('active', on);
+                t.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            panels.forEach(p => p.classList.toggle('active', p.id === id));
+            sessionStorage.setItem('hhk_active_module', id);
+            if (id === 'module-2') {
+                requestAnimationFrame(() => drawChart());
+            }
+        }
+        tabs.forEach(t => t.addEventListener('click', () => activateModule(t.dataset.target)));
+        const savedTab = location.hash === '#module-2' ? 'module-2' : (sessionStorage.getItem('hhk_active_module') || 'module-1');
+        activateModule(savedTab === 'module-2' ? 'module-2' : 'module-1');
+
+        /* ===== Đồng hồ Giờ : Phút : Giây ===== */
+        const weekdays = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+        const liveClock = document.getElementById('liveClock');
+        const liveDate = document.getElementById('liveDate');
+        const liveTz = document.getElementById('liveTz');
+        const hudTimestamp = document.getElementById('hudTimestamp');
+
+        function tickClock() {
+            const now = new Date();
+            const hh = pad(now.getHours());
+            const mm = pad(now.getMinutes());
+            const ss = pad(now.getSeconds());
+            liveClock.innerHTML = `${hh}:${mm}:<span class="sec">${ss}</span>`;
+            liveDate.textContent = `${weekdays[now.getDay()]}, ${formatDMY(now)}`;
+            hudTimestamp.textContent = `${formatDMY(now)} ${hh}:${mm}:${ss}`;
+        }
+        const offsetMin = -new Date().getTimezoneOffset();
+        const offsetHr = offsetMin / 60;
+        liveTz.textContent = `Múi giờ UTC${offsetHr >= 0 ? '+' : ''}${offsetHr}`;
+        tickClock();
+        setInterval(tickClock, 1000);
+
+        /* ===== Kết nối màn hình Stream Camera ESP32 ===== */
+        const streamInput = document.getElementById('streamUrlInput');
+        const viewport = document.getElementById('cameraViewport');
+        const streamImg = document.getElementById('cameraStreamImg');
+        const streamBadge = document.getElementById('streamStatusBadge');
+        const recDot = document.getElementById('recDot');
+        const hudCamLabel = document.getElementById('hudCamLabel');
+
+        const STREAM_KEY = 'hhk_esp32_stream_url';
+        streamInput.value = localStorage.getItem(STREAM_KEY) || '';
+
+        function setStreamState(state, label) {
+            viewport.classList.toggle('streaming', state === 'live');
+            recDot.classList.toggle('live', state === 'live');
+            streamBadge.className = 'badge ' + (state === 'live' ? 'on' : state === 'error' ? 'off' : 'info');
+            streamBadge.textContent = label;
+            hudCamLabel.textContent = state === 'live' ? 'ESP32-CAM • LIVE' : state === 'error' ? 'ESP32-CAM • MẤT KẾT NỐI' : 'ESP32-CAM • STANDBY';
+        }
+
+        function connectStream(url) {
+            const clean = (url || '').trim();
+            if (!clean) {
+                setStreamState('idle', 'Chờ kết nối stream');
+                return;
+            }
+            localStorage.setItem(STREAM_KEY, clean);
+            setStreamState('idle', 'Đang kết nối...');
+            streamImg.onload = () => setStreamState('live', 'Đang phát trực tiếp');
+            streamImg.onerror = () => setStreamState('error', 'Không tải được stream');
+            const sep = clean.includes('?') ? '&' : '?';
+            streamImg.src = `${clean}${sep}_t=${Date.now()}`;
+        }
+
+        document.getElementById('btnConnectStream').addEventListener('click', () => connectStream(streamInput.value));
+        document.getElementById('btnReloadStream').addEventListener('click', () => connectStream(streamInput.value));
+        document.getElementById('btnDisconnectStream').addEventListener('click', () => {
+            streamImg.onload = null;
+            streamImg.onerror = null;
+            streamImg.removeAttribute('src');
+            setStreamState('idle', 'Đã ngắt kết nối');
+        });
+
+        /* ===== Tải thiết bị thật từ /device (không cần sửa backend) ===== */
+        async function loadDevices() {
+            const listEl = document.getElementById('deviceQuickList');
+            try {
+                const res = await fetch('/device', { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const rows = Array.from(doc.querySelectorAll('[data-device-row]'));
+
+                document.getElementById('statDeviceTotal').textContent = rows.length;
+                const onCount = rows.filter(r => r.dataset.status === 'on').length;
+                document.getElementById('statDeviceOn').textContent = onCount;
+
+                if (!rows.length) {
+                    listEl.innerHTML = `<div class="muted" style="font-size:0.86rem;padding:10px 0;">Chưa có thiết bị ESP32 nào. <a href="/device/register">Đăng ký thiết bị đầu tiên →</a></div>`;
+                    return;
+                }
+                listEl.innerHTML = '';
+                rows.forEach(r => {
+                    const mac = r.dataset.mac || '';
+                    const name = r.dataset.nickname || mac;
+                    const isOn = r.dataset.status === 'on';
+                    const synced = r.dataset.sync === 'synced';
+
+                    const item = document.createElement('div');
+                    item.className = 'device-quick-item';
+                    const info = document.createElement('div');
+                    info.className = 'device-quick-info';
+                    info.innerHTML = `<div class="device-quick-name"></div><div class="device-quick-mac"></div>`;
+                    info.querySelector('.device-quick-name').textContent = name;
+                    info.querySelector('.device-quick-mac').textContent = mac;
+
+                    const controls = document.createElement('div');
+                    controls.className = 'actions';
+                    const statusBadge = document.createElement('span');
+                    statusBadge.className = `badge ${isOn ? 'on' : 'off'}`;
+                    statusBadge.textContent = isOn ? 'ON' : 'OFF';
+                    const syncBadge = document.createElement('span');
+                    syncBadge.className = `badge ${synced ? 'synced' : 'desynced'}`;
+                    syncBadge.textContent = synced ? 'Synced' : 'Desynced';
+
+                    const form = document.createElement('form');
+                    form.method = 'post';
+                    form.action = '/device/toggle';
+                    form.className = 'inline-form';
+                    const hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = 'macaddr';
+                    hidden.value = mac;
+                    const btn = document.createElement('button');
+                    btn.type = 'submit';
+                    btn.className = `small ${isOn ? 'danger' : 'success'}`;
+                    btn.textContent = isOn ? 'Tắt' : 'Bật';
+                    form.appendChild(hidden);
+                    form.appendChild(btn);
+
+                    controls.appendChild(statusBadge);
+                    controls.appendChild(syncBadge);
+                    controls.appendChild(form);
+                    item.appendChild(info);
+                    item.appendChild(controls);
+                    listEl.appendChild(item);
+                });
+            } catch (err) {
+                listEl.innerHTML = `<div class="muted" style="font-size:0.86rem;padding:10px 0;">Không tải được danh sách thiết bị. <a href="/device">Mở trang /device →</a></div>`;
+            }
+        }
+        loadDevices();
+
+        /* ===== Dropdown chọn thiết bị để cập nhật sensor ===== */
+        const deviceSelect = document.getElementById('deviceSelect');
+        let sensorInterval = null;
+        let currentMac = '';
+
+        function fetchSensor(mac) {
+            if (!mac) return;
+            fetch(`/device/sensor/${mac}`, { credentials: 'same-origin' })
+                .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+                .then(data => {
+                    const lightValue = document.getElementById('lightValue');
+                    const lightBar = document.getElementById('lightBar');
+                    const lightMeta = document.getElementById('lightMeta');
+                    const lightBadge = document.getElementById('lightStatusBadge');
+                    const tempValue = document.getElementById('tempValue');
+                    const tempBar = document.getElementById('tempBar');
+                    const tempMeta = document.getElementById('tempMeta');
+                    const tempBadge = document.getElementById('tempStatusBadge');
+
+                    const light = data.lightSensor != null ? Number(data.lightSensor) : null;
+                    const temp = data.temperature != null ? Number(data.temperature) : null;
+
+                    if (light != null) {
+                        lightValue.textContent = light;
+                        lightBar.style.width = Math.min(100, (light / 1000) * 100) + '%';
+                        lightBadge.style.display = '';
+                        if (light < 180) { lightBadge.className = 'badge info'; lightBadge.textContent = 'Thiếu sáng / Tối'; }
+                        else if (light > 750) { lightBadge.className = 'badge warn'; lightBadge.textContent = 'Rất sáng'; }
+                        else { lightBadge.className = 'badge ok'; lightBadge.textContent = 'Dịu / Bình thường'; }
+                    } else {
+                        lightValue.textContent = 'N/A';
+                        lightBar.style.width = '0%';
+                        lightBadge.style.display = 'none';
+                    }
+                    if (temp != null) {
+                        tempValue.textContent = temp.toFixed(1);
+                        tempBar.style.width = Math.min(100, (temp / 80) * 100) + '%';
+                        tempBadge.style.display = '';
+                        if (temp >= 65) { tempBadge.className = 'badge alert'; tempBadge.textContent = 'Cảnh báo nóng'; }
+                        else if (temp >= 52) { tempBadge.className = 'badge warn'; tempBadge.textContent = 'Hơi ấm'; }
+                        else { tempBadge.className = 'badge ok'; tempBadge.textContent = 'Ổn định'; }
+                    } else {
+                        tempValue.textContent = 'N/A';
+                        tempBar.style.width = '0%';
+                        tempBadge.style.display = 'none';
+                    }
+                    if (data.time) {
+                        const t = new Date(data.time);
+                        const pad = (n) => String(n).padStart(2, '0');
+                        const timeStr = `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())} ${pad(t.getDate())}/${pad(t.getMonth() + 1)}/${t.getFullYear()}`;
+                        lightMeta.textContent = `Cập nhật lúc ${timeStr} • Dải đo 0 – 1000 lux`;
+                        tempMeta.textContent = `Cập nhật lúc ${timeStr} • Ngưỡng cảnh báo 65°C`;
+                    }
+                })
+                .catch(err => console.error('Failed to fetch sensor data:', err));
+        }
+
+        if (deviceSelect) {
+            deviceSelect.addEventListener('change', (e) => {
+                const mac = e.target.value;
+                currentMac = mac;
+                if (sensorInterval) { clearInterval(sensorInterval); sensorInterval = null; }
+                if (!mac) return;
+                fetchSensor(mac);
+                sensorInterval = setInterval(() => fetchSensor(currentMac), 5000);
+            });
+        }
+
+        // Auto-refresh warning/motion card every 1 second
+        async function refreshWarning() {
+            try {
+                const res = await fetch('/', { credentials: 'same-origin' });
+                if (!res.ok) return;
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const newCard = doc.getElementById('motionCard');
+                const oldCard = document.getElementById('motionCard');
+                if (newCard && oldCard) {
+                    oldCard.outerHTML = newCard.outerHTML;
+                }
+                // Update warning flash bar
+                const newFlash = doc.getElementById('warningFlash');
+                const oldFlash = document.getElementById('warningFlash');
+                const container = document.querySelector('.container');
+                if (newFlash && !oldFlash && container) {
+                    container.insertAdjacentHTML('afterbegin', newFlash.outerHTML);
+                } else if (!newFlash && oldFlash) {
+                    oldFlash.remove();
+                }
+            } catch (err) { /* ignore */ }
+        }
+        setInterval(refreshWarning, 1000);
+
+        /* ===== Tải lịch sử ảnh thật từ /picture và đóng gói theo ngày ===== */
+        let allPictures = [];
+        async function loadPictures() {
+            const container = document.getElementById('dashboardHistoryContainer');
+            const countBadge = document.getElementById('historyCountBadge');
+            try {
+                const res = await fetch('/picture', { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                allPictures = Array.from(doc.querySelectorAll('[data-pic-record]')).map(el => ({
+                    name: el.dataset.name || '',
+                    dateKey: el.dataset.dateKey || 'Khác',
+                    dateLabel: el.dataset.dateLabel || el.dataset.dateKey || 'Khác',
+                    hms: el.dataset.hms || '--:--:--',
+                    device: el.dataset.device || '',
+                    src: el.dataset.src || '',
+                    href: el.dataset.href || '#'
+                }));
+                document.getElementById('statPictureTotal').textContent = allPictures.length;
+                renderGroupedPictures();
+            } catch (err) {
+                countBadge.textContent = 'Lỗi tải';
+                container.innerHTML = `<div class="empty"><p>Không thể tải danh sách ảnh. <a href="/picture">Mở trang Lịch sử Hình ảnh →</a></p></div>`;
+            }
+        }
+
+        function renderGroupedPictures() {
+            const container = document.getElementById('dashboardHistoryContainer');
+            const countBadge = document.getElementById('historyCountBadge');
+            const filterDate = document.getElementById('historyDateFilter').value;
+            const filtered = filterDate ? allPictures.filter(p => p.dateKey === filterDate) : allPictures;
+
+            countBadge.textContent = `${filtered.length} ảnh`;
+            if (!filtered.length) {
+                container.innerHTML = `<div class="empty"><p>${filterDate ? 'Không có hình ảnh nào trong ngày đã chọn.' : 'Chưa có hình ảnh nào được lưu từ ESP32.'}</p></div>`;
+                return;
+            }
+
+            const groups = new Map();
+            filtered.forEach(pic => {
+                if (!groups.has(pic.dateKey)) {
+                    groups.set(pic.dateKey, { label: pic.dateLabel, items: [] });
+                }
+                groups.get(pic.dateKey).items.push(pic);
+            });
+
+            container.innerHTML = '';
+            let first = true;
+            groups.forEach((group, key) => {
+                const details = document.createElement('details');
+                details.className = 'day-group';
+                if (first || filterDate) details.open = true;
+                first = false;
+
+                const summary = document.createElement('summary');
+                const left = document.createElement('span');
+                left.className = 'day-summary-left';
+                left.innerHTML = `<span class="day-chevron">▶</span><span>Ngày ${group.label}</span>`;
+                const badge = document.createElement('span');
+                badge.className = 'badge neutral';
+                badge.textContent = `${group.items.length} ảnh`;
+                summary.appendChild(left);
+                summary.appendChild(badge);
+                details.appendChild(summary);
+
+                const grid = document.createElement('div');
+                grid.className = 'pic-grid';
+                group.items.forEach(pic => {
+                    const a = document.createElement('a');
+                    a.className = 'pic-card';
+                    a.href = pic.href;
+                    const img = document.createElement('img');
+                    img.src = pic.src;
+                    img.alt = pic.name;
+                    img.loading = 'lazy';
+                    const body = document.createElement('div');
+                    body.className = 'pic-card-body';
+                    const time = document.createElement('div');
+                    time.className = 'pic-time';
+                    time.textContent = pic.hms;
+                    const dev = document.createElement('div');
+                    dev.className = 'pic-device';
+                    dev.textContent = pic.device;
+                    body.appendChild(time);
+                    body.appendChild(dev);
+                    a.appendChild(img);
+                    a.appendChild(body);
+                    grid.appendChild(a);
+                });
+                details.appendChild(grid);
+                container.appendChild(details);
+            });
+        }
+
+        document.getElementById('historyDateFilter').addEventListener('change', renderGroupedPictures);
+        document.getElementById('btnClearDateFilter').addEventListener('click', () => {
+            document.getElementById('historyDateFilter').value = '';
+            renderGroupedPictures();
+        });
+        loadPictures();
+
+        /* ===== Module 2.2: Biểu đồ tăng giảm của Sensor (HTML5 Canvas) ===== */
+        const canvas = document.getElementById('sensorChart');
+        const tooltip = document.getElementById('chartTooltip');
+        const ctx = canvas.getContext('2d');
+        const activeSeries = { light: true, temp: true, motion: true };
+        let currentRange = '1h';
+        let hoverIdx = -1;
+
+        function makeSeries(range) {
+            const now = new Date();
+            const count = range === '1h' ? 12 : range === '24h' ? 24 : 14;
+            const stepMs = range === '1h' ? 5 * 60e3 : range === '24h' ? 60 * 60e3 : 12 * 60 * 60e3;
+            const pts = [];
+            let l = 380, t = 39;
+            for (let i = count - 1; i >= 0; i--) {
+                const d = new Date(now.getTime() - i * stepMs);
+                const h = d.getHours();
+                const dayWave = Math.sin(((h - 6) / 24) * Math.PI * 2);
+                l = Math.round(Math.max(30, Math.min(960, 440 + dayWave * 310 + (Math.random() - 0.5) * 90)));
+                t = +(Math.max(28, Math.min(64, 41 + dayWave * 7.5 + (Math.random() - 0.5) * 3.2))).toFixed(1);
+                const m = Math.random() < 0.35 ? Math.ceil(Math.random() * 4) : 0;
+                const label = range === '7d'
+                    ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(h)}h`
+                    : formatHMS(d);
+                const shortLabel = range === '7d'
+                    ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`
+                    : `${pad(h)}:${pad(d.getMinutes())}`;
+                pts.push({ label, shortLabel, light: l, temp: t, motion: m });
+            }
+            return pts;
+        }
+
+        const datasets = { '1h': makeSeries('1h'), '24h': makeSeries('24h'), '7d': makeSeries('7d') };
+
+        function updateKPIs(pts) {
+            const lights = pts.map(p => p.light);
+            const temps = pts.map(p => p.temp);
+            const motions = pts.reduce((s, p) => s + p.motion, 0);
+            const avgL = Math.round(lights.reduce((a, b) => a + b, 0) / lights.length);
+            const minL = Math.min(...lights), maxL = Math.max(...lights);
+            const avgT = (temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1);
+            const minT = Math.min(...temps).toFixed(1), maxT = Math.max(...temps).toFixed(1);
+
+            document.getElementById('kpiLight').textContent = `${avgL} / ${maxL} lux`;
+            document.getElementById('kpiLightMin').textContent = `Thấp nhất: ${minL} lux`;
+            document.getElementById('kpiTemp').textContent = `${avgT} °C`;
+            document.getElementById('kpiTempRange').textContent = `Min ${minT}°C / Max ${maxT}°C`;
+            document.getElementById('kpiMotion').textContent = `${motions} lần`;
+            document.getElementById('kpiRangeLabel').textContent =
+                currentRange === '1h' ? 'Trong 1 giờ gần nhất' : currentRange === '24h' ? 'Trong 24 giờ gần nhất' : 'Trong 7 ngày gần nhất';
+            document.getElementById('kpiUpdated').textContent = formatHMS(new Date());
+        }
+
+        function drawChart() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (rect.width < 40 || rect.height < 40) return;
+            const dpr = window.devicePixelRatio || 1;
+            const W = Math.floor(rect.width - 24);
+            const H = Math.floor(rect.height - 24);
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            canvas.style.width = W + 'px';
+            canvas.style.height = H + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const pts = datasets[currentRange];
+            updateKPIs(pts);
+
+            const padL = 44, padR = 44, padT = 18, padB = 30;
+            const cw = W - padL - padR;
+            const ch = H - padT - padB;
+            ctx.clearRect(0, 0, W, H);
+
+            // Grid
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+            ctx.lineWidth = 1;
+            ctx.font = '11px ui-monospace, monospace';
+            const steps = 4;
+            for (let i = 0; i <= steps; i++) {
+                const y = padT + (ch / steps) * i;
+                ctx.beginPath();
+                ctx.moveTo(padL, y);
+                ctx.lineTo(W - padR, y);
+                ctx.stroke();
+
+                // Left axis: Lux (0..1000)
+                ctx.fillStyle = '#fbbf24';
+                ctx.textAlign = 'right';
+                ctx.fillText(String(Math.round(1000 - (1000 / steps) * i)), padL - 6, y + 4);
+
+                // Right axis: Temp (20..70 °C)
+                ctx.fillStyle = '#7dd3fc';
+                ctx.textAlign = 'left';
+                ctx.fillText(String(Math.round(70 - (50 / steps) * i)) + '°', W - padR + 6, y + 4);
+            }
+
+            const xAt = (i) => padL + (pts.length <= 1 ? cw / 2 : (i / (pts.length - 1)) * cw);
+
+            // X Labels
+            const skip = Math.max(1, Math.ceil(pts.length / 8));
+            ctx.fillStyle = '#94a3b8';
+            ctx.textAlign = 'center';
+            pts.forEach((p, i) => {
+                if (i % skip === 0 || i === pts.length - 1) {
+                    ctx.fillText(p.shortLabel, xAt(i), H - 8);
+                }
+            });
+
+            // Motion Bars
+            if (activeSeries.motion) {
+                const maxM = 5;
+                const bw = Math.max(6, Math.min(18, cw / pts.length * 0.45));
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.42)';
+                pts.forEach((p, i) => {
+                    if (p.motion <= 0) return;
+                    const bh = (Math.min(maxM, p.motion) / maxM) * (ch * 0.6);
+                    ctx.fillRect(xAt(i) - bw / 2, padT + ch - bh, bw, bh);
+                });
+            }
+
+            function drawLine(getter, minV, maxV, color, fill) {
+                ctx.beginPath();
+                pts.forEach((p, i) => {
+                    const x = xAt(i);
+                    const y = padT + ch - ((getter(p) - minV) / (maxV - minV)) * ch;
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                });
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2.4;
+                ctx.stroke();
+
+                if (fill) {
+                    ctx.lineTo(xAt(pts.length - 1), padT + ch);
+                    ctx.lineTo(xAt(0), padT + ch);
+                    ctx.closePath();
+                    ctx.fillStyle = fill;
+                    ctx.fill();
+                }
+
+                pts.forEach((p, i) => {
+                    const x = xAt(i);
+                    const y = padT + ch - ((getter(p) - minV) / (maxV - minV)) * ch;
+                    ctx.beginPath();
+                    ctx.arc(x, y, i === hoverIdx ? 5 : 2.8, 0, Math.PI * 2);
+                    ctx.fillStyle = color;
+                    ctx.fill();
+                });
+            }
+
+            if (activeSeries.light) drawLine(p => p.light, 0, 1000, '#f59e0b', 'rgba(245, 158, 11, 0.08)');
+            if (activeSeries.temp) drawLine(p => p.temp, 20, 70, '#38bdf8', 'rgba(56, 189, 248, 0.08)');
+
+            // Hover crosshair
+            if (hoverIdx >= 0 && hoverIdx < pts.length) {
+                const x = xAt(hoverIdx);
+                ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(x, padT);
+                ctx.lineTo(x, padT + ch);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const pts = datasets[currentRange];
+            const padL = 44, padR = 44;
+            const cw = rect.width - padL - padR;
+            const ratio = Math.max(0, Math.min(1, (mx - padL) / cw));
+            hoverIdx = Math.round(ratio * (pts.length - 1));
+            const p = pts[hoverIdx];
+            drawChart();
+
+            tooltip.style.display = 'block';
+            tooltip.innerHTML =
+                `<div style="font-weight:700;color:#fff;margin-bottom:4px;" class="mono">${p.label}</div>` +
+                `<div style="color:#fbbf24;">Ánh sáng: <strong>${p.light} lux</strong></div>` +
+                `<div style="color:#7dd3fc;">Nhiệt độ: <strong>${p.temp} °C</strong></div>` +
+                `<div style="color:#f87171;">Chuyển động: <strong>${p.motion} lần</strong></div>`;
+            const left = mx + 16 + 180 > rect.width ? mx - 190 : mx + 16;
+            tooltip.style.left = Math.max(8, left) + 'px';
+            tooltip.style.top = '18px';
+        });
+        canvas.addEventListener('mouseleave', () => {
+            hoverIdx = -1;
+            tooltip.style.display = 'none';
+            drawChart();
+        });
+
+        document.querySelectorAll('.range-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentRange = btn.dataset.range;
+                hoverIdx = -1;
+                drawChart();
+            });
+        });
+        document.querySelectorAll('.series-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const key = chip.dataset.series;
+                activeSeries[key] = !activeSeries[key];
+                chip.classList.toggle('off', !activeSeries[key]);
+                drawChart();
+            });
+        });
+        window.addEventListener('resize', drawChart);
+        if (document.getElementById('module-2').classList.contains('active')) {
+            requestAnimationFrame(drawChart);
+        }
+    })();
+</script>
 {% endif %}
 {% endblock %}
