@@ -45,7 +45,8 @@ def root(request: Request, current_user: User | None = Depends(get_optional_user
     latest_log = None
     latest_cam_nickname = None
     latest_cam_mac = None
-    
+    devices = []
+
     if current_user:
         today_start = datetime.combine(date.today(), datetime.min.time())
         latest = (
@@ -83,4 +84,10 @@ def root(request: Request, current_user: User | None = Depends(get_optional_user
             .first()
         )
 
-    return templates.TemplateResponse(request, "index.html", {"request": request, "user": current_user, "latest_picture_time": latest_time, "motion_count_today": motion_count_today, "latest_log": latest_log, "latest_cam_nickname": latest_cam_nickname, "latest_cam_mac": latest_cam_mac})
+        devices = (
+            db.query(ESP32_Devices)
+            .filter(ESP32_Devices.username == current_user.username)
+            .all()
+        )
+
+    return templates.TemplateResponse(request, "index.html", {"request": request, "user": current_user, "latest_picture_time": latest_time, "motion_count_today": motion_count_today, "latest_log": latest_log, "latest_cam_nickname": latest_cam_nickname, "latest_cam_mac": latest_cam_mac, "devices": devices})

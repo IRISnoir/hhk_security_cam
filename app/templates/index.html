@@ -902,6 +902,17 @@
                 </div>
             </div>
 
+            <div style="margin-bottom: 16px;">
+                <label for="deviceSelect" style="margin:0;white-space:nowrap;">Chọn thiết bị:</label>
+                <select id="deviceSelect"
+                    style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:6px;background:var(--bg-elev);color:var(--text);font-size:1rem;">
+                    <option value="">Chọn thiết bị</option>
+                    {% for d in devices %}
+                    <option value="{{ d.macaddr }}">{{ d.nickname or d.macaddr }} ({{ d.macaddr }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
             <div class="sensor-grid">
                 <!-- Sensor ánh sáng -->
                 <div class="sensor-card">
@@ -931,7 +942,9 @@
                             }}</span><span class="sensor-unit">lux</span>
                     </div>
                     <div class="meter-track">
-                        <div class="meter-fill light" id="lightBar" style="width: 42%;"></div>
+                        <div class="meter-fill light" id="lightBar"
+                            style="width: {{ (latest_log.lightSensor|int / 1000 * 100)|round if latest_log and latest_log.lightSensor else 0 }}%;">
+                        </div>
                     </div>
                     <div style="font-size:0.78rem;color:var(--subtle);" id="lightMeta">Cập nhật lúc {{
                         latest_log.time.strftime('%H:%M:%S %d/%m/%Y') if latest_log else '--:--:--' }} • Dải đo 0
@@ -997,7 +1010,9 @@
                             }}</span><span class="sensor-unit">°C</span>
                     </div>
                     <div class="meter-track">
-                        <div class="meter-fill temp" id="tempBar" style="width: 52%;"></div>
+                        <div class="meter-fill temp" id="tempBar"
+                            style="width: {{ (latest_log.temperature|float / 80 * 100)|round if latest_log and latest_log.temperature else 0 }}%;">
+                        </div>
                     </div>
                     <div style="font-size:0.78rem;color:var(--subtle);" id="tempMeta">Cập nhật lúc {{
                         latest_log.time.strftime('%H:%M:%S %d/%m/%Y') if latest_log else '--:--:--' }} • Ngưỡng
@@ -1344,6 +1359,74 @@
             }
         }
         loadDevices();
+
+        /* ===== Dropdown chọn thiết bị để cập nhật sensor ===== */
+        const deviceSelect = document.getElementById('deviceSelect');
+        let sensorInterval = null;
+        let currentMac = '';
+
+        function fetchSensor(mac) {
+            if (!mac) return;
+            fetch(`/device/sensor/${mac}`, { credentials: 'same-origin' })
+                .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+                .then(data => {
+                    const lightValue = document.getElementById('lightValue');
+                    const lightBar = document.getElementById('lightBar');
+                    const lightMeta = document.getElementById('lightMeta');
+                    const lightBadge = document.getElementById('lightStatusBadge');
+                    const tempValue = document.getElementById('tempValue');
+                    const tempBar = document.getElementById('tempBar');
+                    const tempMeta = document.getElementById('tempMeta');
+                    const tempBadge = document.getElementById('tempStatusBadge');
+
+                    const light = data.lightSensor != null ? Number(data.lightSensor) : null;
+                    const temp = data.temperature != null ? Number(data.temperature) : null;
+
+                    if (light != null) {
+                        lightValue.textContent = light;
+                        lightBar.style.width = Math.min(100, (light / 1000) * 100) + '%';
+                        lightBadge.style.display = '';
+                        if (light < 180) { lightBadge.className = 'badge info'; lightBadge.textContent = 'Thiếu sáng / Tối'; }
+                        else if (light > 750) { lightBadge.className = 'badge warn'; lightBadge.textContent = 'Rất sáng'; }
+                        else { lightBadge.className = 'badge ok'; lightBadge.textContent = 'Dịu / Bình thường'; }
+                    } else {
+                        lightValue.textContent = 'N/A';
+                        lightBar.style.width = '0%';
+                        lightBadge.style.display = 'none';
+                    }
+                    if (temp != null) {
+                        tempValue.textContent = temp.toFixed(1);
+                        tempBar.style.width = Math.min(100, (temp / 80) * 100) + '%';
+                        tempBadge.style.display = '';
+                        if (temp >= 65) { tempBadge.className = 'badge alert'; tempBadge.textContent = 'Cảnh báo nóng'; }
+                        else if (temp >= 52) { tempBadge.className = 'badge warn'; tempBadge.textContent = 'Hơi ấm'; }
+                        else { tempBadge.className = 'badge ok'; tempBadge.textContent = 'Ổn định'; }
+                    } else {
+                        tempValue.textContent = 'N/A';
+                        tempBar.style.width = '0%';
+                        tempBadge.style.display = 'none';
+                    }
+                    if (data.time) {
+                        const t = new Date(data.time);
+                        const pad = (n) => String(n).padStart(2, '0');
+                        const timeStr = `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())} ${pad(t.getDate())}/${pad(t.getMonth() + 1)}/${t.getFullYear()}`;
+                        lightMeta.textContent = `Cập nhật lúc ${timeStr} • Dải đo 0 – 1000 lux`;
+                        tempMeta.textContent = `Cập nhật lúc ${timeStr} • Ngưỡng cảnh báo 65°C`;
+                    }
+                })
+                .catch(err => console.error('Failed to fetch sensor data:', err));
+        }
+
+        if (deviceSelect) {
+            deviceSelect.addEventListener('change', (e) => {
+                const mac = e.target.value;
+                currentMac = mac;
+                if (sensorInterval) { clearInterval(sensorInterval); sensorInterval = null; }
+                if (!mac) return;
+                fetchSensor(mac);
+                sensorInterval = setInterval(() => fetchSensor(currentMac), 1000);
+            });
+        }
 
         /* ===== Tải lịch sử ảnh thật từ /picture và đóng gói theo ngày ===== */
         let allPictures = [];

@@ -1,7 +1,7 @@
 import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 import random
@@ -237,3 +237,25 @@ def sync_confirm(macaddr: str = Form(...),
         log = DeviceLogs(deviceID=device.deviceID, status=status, lightSensor=lightSensor, temperature=temperature, time=datetime.datetime.now(), syncstatus=device.syncstatus)
         db.add(log)
         db.commit()
+
+
+@router.get("/device/sensor/{macaddr}")
+def device_sensor(macaddr: str, db: Session = Depends(get_db)):
+    device = db.query(ESP32_Devices).filter(ESP32_Devices.macaddr == macaddr).first()
+    if not device:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found")
+
+    log = (
+        db.query(DeviceLogs)
+        .filter(DeviceLogs.deviceID == device.deviceID)
+        .order_by(DeviceLogs.time.desc())
+        .first()
+    )
+    if not log:
+        return JSONResponse(content={"lightSensor": None, "temperature": None, "time": None})
+
+    return JSONResponse(content={
+        "lightSensor": log.lightSensor,
+        "temperature": log.temperature,
+        "time": log.time.isoformat() if log.time else None,
+    })
