@@ -1,41 +1,217 @@
 {% extends "base.html" %}
 
-{% block title %}Pictures{% endblock %}
+{% block title %}Lịch sử Hình ảnh — HHK Security Cam{% endblock %}
+{% block nav_picture %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .pic-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+    }
+    .pic-filter-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .pic-filter-group input[type="date"] {
+        width: auto;
+        min-width: 170px;
+        margin-bottom: 0;
+    }
+    .day-groups { display: grid; gap: 14px; }
+    details.day-group {
+        background: var(--bg-elev);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    details.day-group summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 13px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-weight: 700;
+        background: rgba(24, 35, 56, 0.72);
+        user-select: none;
+    }
+    details.day-group summary::-webkit-details-marker { display: none; }
+    .day-left { display: flex; align-items: center; gap: 10px; }
+    .day-chevron { color: var(--muted); transition: transform 0.15s; font-size: 0.85rem; }
+    details.day-group[open] .day-chevron { transform: rotate(90deg); }
+
+    .pic-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 14px;
+        padding: 16px;
+    }
+    .pic-card {
+        display: block;
+        border-radius: 10px;
+        overflow: hidden;
+        background: var(--card);
+        border: 1px solid var(--border);
+        color: var(--text);
+        transition: border-color 0.15s, transform 0.12s;
+    }
+    .pic-card:hover {
+        border-color: var(--cyan);
+        transform: translateY(-2px);
+        text-decoration: none;
+    }
+    .pic-card img {
+        width: 100%;
+        height: 136px;
+        object-fit: cover;
+        display: block;
+        background: #050811;
+    }
+    .pic-card-body { padding: 11px; }
+    .pic-time {
+        font-family: var(--mono);
+        font-size: 0.96rem;
+        font-weight: 700;
+        color: var(--cyan);
+    }
+    .pic-device {
+        font-size: 0.82rem;
+        color: var(--text);
+        margin-top: 3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .pic-name {
+        font-family: var(--mono);
+        font-size: 0.74rem;
+        color: var(--subtle);
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<h2>Pictures</h2>
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h1 style="font-size:1.4rem;margin-bottom:2px;">Lịch sử lưu hình ảnh theo ngày</h1>
+                <p class="card-subtitle">Các ảnh được đóng gói theo từng ngày, kèm dấu thời gian chính xác giờ:phút:giây.</p>
+            </div>
+            <div class="actions">
+                <a href="/#module-2" class="btn small secondary">Xem biểu đồ Sensor</a>
+                <a href="/" class="btn small ghost">← Trung tâm Giám sát</a>
+            </div>
+        </div>
 
-{% if pictures %}
-<table>
-    <thead>
-        <tr>
-            <th>Preview</th>
-            <th>Picture Name</th>
-            <th>Device</th>
-            <th>Time</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for picture, device in pictures %}
-        <tr>
-            <td>
-                <a href="/picture/detail/{{ picture.pictureName }}">
-                    <img class="thumb" src="/pictures/{{ picture.pictureName }}" alt="{{ picture.pictureName }}">
-                </a>
-            </td>
-            <td><a href="/picture/detail/{{ picture.pictureName }}">{{ picture.pictureName }}</a></td>
-            <td>
-                {% if device.nickname %}{{ device.nickname }} <span class="muted">({{ device.macaddr }})</span>
-                {% else %}{{ device.macaddr }}{% endif %}
-            </td>
-            <td><span class="muted">{{ picture.time }}</span></td>
-        </tr>
+        {% if pictures %}
+        {% set ns = namespace(groups=[], current_key=None, current_group=None) %}
+        {% for picture, device in pictures | reverse %}
+            {% set d_key = picture.time.strftime('%Y-%m-%d') %}
+            {% set d_label = picture.time.strftime('%d/%m/%Y') %}
+            {% if ns.current_key != d_key %}
+                {% set ns.current_group = {'key': d_key, 'label': d_label, 'items': []} %}
+                {% set _ = ns.groups.append(ns.current_group) %}
+                {% set ns.current_key = d_key %}
+            {% endif %}
+            {% set _ = ns.current_group['items'].append((picture, device)) %}
         {% endfor %}
-    </tbody>
-</table>
-{% else %}
-<div class="empty">
-    <p>No pictures found.</p>
+
+        <div class="pic-toolbar">
+            <div class="pic-filter-group">
+                <label for="pageDateFilter" style="margin:0;white-space:nowrap;">Lọc theo ngày:</label>
+                <input type="date" id="pageDateFilter">
+                <button type="button" class="small ghost" id="btnResetDate">Tất cả</button>
+            </div>
+            <span class="badge info">Tổng cộng: {{ pictures | length }} ảnh • {{ ns.groups | length }} ngày</span>
+        </div>
+
+        <div class="day-groups" id="dayGroupsWrap">
+            {% for group in ns.groups %}
+            <details class="day-group" data-group-date="{{ group.key }}" {% if loop.first %}open{% endif %}>
+                <summary>
+                    <span class="day-left">
+                        <span class="day-chevron">▶</span>
+                        <span>Ngày {{ group.label }}</span>
+                    </span>
+                    <span class="badge neutral">{{ group['items'] | length }} ảnh</span>
+                </summary>
+                <div class="pic-grid">
+                    {% for picture, device in group['items'] %}
+                    {% set hms = picture.time.strftime('%H:%M:%S') %}
+                    {% set dev_label = (device.nickname ~ ' (' ~ device.macaddr ~ ')') if device.nickname else device.macaddr %}
+                    <a class="pic-card"
+                       href="/picture/detail/{{ picture.pictureName }}"
+                       data-pic-record
+                       data-name="{{ picture.pictureName }}"
+                       data-date-key="{{ group.key }}"
+                       data-date-label="{{ group.label }}"
+                       data-hms="{{ hms }}"
+                       data-device="{{ dev_label }}"
+                       data-src="/pictures/{{ picture.pictureName }}"
+                       data-href="/picture/detail/{{ picture.pictureName }}">
+                        <img src="/pictures/{{ picture.pictureName }}" alt="{{ picture.pictureName }}" loading="lazy">
+                        <div class="pic-card-body">
+                            <div class="pic-time">{{ hms }}</div>
+                            <div class="pic-device">{{ dev_label }}</div>
+                            <div class="pic-name">{{ picture.pictureName }}</div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+        <div class="empty" id="noFilterMatch" style="display:none;margin-top:14px;">
+            <p>Không có hình ảnh nào trong ngày bạn vừa chọn.</p>
+        </div>
+        {% else %}
+        <div class="empty">
+            <p>Chưa có hình ảnh nào được camera ESP32 gửi lên máy chủ.</p>
+        </div>
+        {% endif %}
+    </div>
 </div>
-{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const filter = document.getElementById('pageDateFilter');
+    const reset = document.getElementById('btnResetDate');
+    const noMatch = document.getElementById('noFilterMatch');
+    if (!filter) return;
+
+    function applyFilter() {
+        const val = filter.value;
+        let visible = 0;
+        document.querySelectorAll('[data-group-date]').forEach(el => {
+            const match = !val || el.dataset.groupDate === val;
+            el.style.display = match ? '' : 'none';
+            if (match) {
+                visible += 1;
+                if (val) el.open = true;
+            }
+        });
+        if (noMatch) noMatch.style.display = visible === 0 ? 'block' : 'none';
+    }
+    filter.addEventListener('change', applyFilter);
+    reset.addEventListener('click', () => {
+        filter.value = '';
+        applyFilter();
+    });
+})();
+</script>
 {% endblock %}

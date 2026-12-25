@@ -1,22 +1,44 @@
 {% extends "base.html" %}
 
-{% block title %}Picture: {{ picture.pictureName }}{% endblock %}
+{% block title %}Chi tiết ảnh: {{ picture.pictureName }} — HHK Security Cam{% endblock %}
+{% block nav_picture %}active{% endblock %}
 
 {% block content %}
-<h2>Picture: {{ picture.pictureName }}</h2>
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h1 style="font-size:1.35rem;margin-bottom:4px;">Chi tiết hình ảnh</h1>
+                <div class="mono muted" style="font-size:0.86rem;">{{ picture.pictureName }}</div>
+            </div>
+            <div class="actions">
+                <a href="/pictures/{{ picture.pictureName }}" target="_blank" rel="noopener" class="btn small secondary">Mở ảnh gốc</a>
+                <a href="/picture" class="btn small ghost">← Quay lại lịch sử</a>
+            </div>
+        </div>
 
-<div class="meta">
-    <span class="meta-item">
-        <strong>Device:</strong>
-        {% if device.nickname %}{{ device.nickname }} ({{ device.macaddr }})
-        {% else %}{{ device.macaddr }}{% endif %}
-    </span>
-    <span class="meta-item"><strong>Time:</strong> {{ picture.time }}</span>
-</div>
+        <div class="meta">
+            <span class="meta-item">
+                <strong>Thiết bị:</strong>
+                {% if device.nickname %}{{ device.nickname }} <span class="mono">({{ device.macaddr }})</span>
+                {% else %}<span class="mono">{{ device.macaddr }}</span>{% endif %}
+            </span>
+            <span class="meta-item">
+                <strong>Ngày chụp:</strong>
+                <span class="mono">{{ picture.time.strftime('%d/%m/%Y') }}</span>
+            </span>
+            <span class="meta-item">
+                <strong>Giờ:Phút:Giây:</strong>
+                <span class="badge info mono">{{ picture.time.strftime('%H:%M:%S') }}</span>
+            </span>
+        </div>
 
-<img class="full-img" src="/pictures/{{ picture.pictureName }}" alt="{{ picture.pictureName }}">
+        <img class="full-img" src="/pictures/{{ picture.pictureName }}" alt="{{ picture.pictureName }}">
 
-<div class="links">
-    <a href="/picture">Back to pictures</a>
+        <div class="links">
+            <a href="/picture">← Quay lại danh sách hình ảnh theo ngày</a>
+            <a href="/#module-2">Xem Module 2 (Lịch sử &amp; Biểu đồ)</a>
+        </div>
+    </div>
 </div>
 {% endblock %}

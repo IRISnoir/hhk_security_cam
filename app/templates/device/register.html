@@ -1,23 +1,29 @@
 {% extends "base.html" %}
 
-{% block title %}Register Device{% endblock %}
+{% block title %}Đăng ký thiết bị — HHK Security Cam{% endblock %}
+{% block nav_device %}active{% endblock %}
 
 {% block content %}
-<h2>Register Device</h2>
-<p class="muted">Enter the MAC address of your ESP32 device and a friendly name.</p>
+<div class="container-narrow">
+    <div class="card">
+        <h2 style="margin-bottom: 4px;">Đăng ký thiết bị ESP32</h2>
+        <p class="card-subtitle" style="margin-bottom: 18px;">Nhập địa chỉ MAC và tên gợi nhớ cho camera ESP32 của bạn.</p>
 
-<form method="post" action="/device/register">
-    <label for="macaddr">MAC Address</label>
-    <input type="text" id="macaddr" name="macaddr" placeholder="AA:BB:CC:DD:EE:FF" required
-        pattern="^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$">
+        <form method="post" action="/device/register">
+            <label for="macaddr">Địa chỉ MAC</label>
+            <input type="text" id="macaddr" name="macaddr" placeholder="AA:BB:CC:DD:EE:FF" required
+                pattern="^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$" class="mono">
 
-    <label for="nickname">Nickname (optional)</label>
-    <input type="text" id="nickname" name="nickname" placeholder="Home camera">
+            <label for="nickname">Tên gợi nhớ (Nickname)</label>
+            <input type="text" id="nickname" name="nickname" placeholder="VD: Camera cổng trước" required>
 
-    <button type="submit">Register Device</button>
-</form>
+            <button type="submit" class="full success" style="margin-top: 6px;">Đăng ký thiết bị</button>
+        </form>
 
-<div class="links">
-    <a href="/device">Back to devices</a>
+        <div class="links">
+            <a href="/device">← Quay lại danh sách thiết bị</a>
+            <a href="/">Về Trung tâm Giám sát</a>
+        </div>
+    </div>
 </div>
 {% endblock %}
