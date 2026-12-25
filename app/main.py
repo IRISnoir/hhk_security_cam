@@ -76,13 +76,7 @@ def root(request: Request, current_user: User | None = Depends(get_optional_user
             .count()
         )
 
-        latest_log = (
-            db.query(DeviceLogs)
-            .join(ESP32_Devices, DeviceLogs.deviceID == ESP32_Devices.deviceID)
-            .filter(ESP32_Devices.username == current_user.username)
-            .order_by(DeviceLogs.time.desc())
-            .first()
-        )
+        latest_log = None
 
         devices = (
             db.query(ESP32_Devices)

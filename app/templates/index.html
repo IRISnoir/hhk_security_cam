@@ -781,7 +781,7 @@
 {% if user %}
 <div class="container">
     {% if user.warning == "on" %}
-    <div class="warning-flash">⚠ Cảnh báo: cần chú ý</div>
+    <div class="warning-flash" id="warningFlash">⚠ Cảnh báo: cần chú ý</div>
     {% endif %}
     <div class="dash-head">
         <div>
@@ -914,43 +914,6 @@
             </div>
 
             <div class="sensor-grid">
-                <!-- Sensor ánh sáng -->
-                <div class="sensor-card">
-                    <div class="sensor-head">
-                        <div style="display:flex;align-items:center;gap:10px;">
-                            <span class="sensor-icon light" aria-hidden="true">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="5" />
-                                    <line x1="12" y1="1" x2="12" y2="3" />
-                                    <line x1="12" y1="21" x2="12" y2="23" />
-                                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                                    <line x1="1" y1="12" x2="3" y2="12" />
-                                    <line x1="21" y1="12" x2="23" y2="12" />
-                                </svg>
-                            </span>
-                            <div>
-                                <div style="font-weight:700;font-size:0.95rem;">Cảm biến ánh sáng</div>
-                                <div style="font-size:0.78rem;color:var(--muted);">LDR / Quang trở (BH1750)</div>
-                            </div>
-                        </div>
-                        <span class="badge warn" id="lightStatusBadge">Bình thường</span>
-                    </div>
-                    <div>
-                        <span class="sensor-value" id="lightValue">{{ latest_log.lightSensor if latest_log else 'N/A'
-                            }}</span><span class="sensor-unit">lux</span>
-                    </div>
-                    <div class="meter-track">
-                        <div class="meter-fill light" id="lightBar"
-                            style="width: {{ (latest_log.lightSensor|int / 1000 * 100)|round if latest_log and latest_log.lightSensor else 0 }}%;">
-                        </div>
-                    </div>
-                    <div style="font-size:0.78rem;color:var(--subtle);" id="lightMeta">Cập nhật lúc {{
-                        latest_log.time.strftime('%H:%M:%S %d/%m/%Y') if latest_log else '--:--:--' }} • Dải đo 0
-                        – 1000 lux</div>
-                </div>
-
                 <!-- Sensor cảnh báo phát hiện chuyển động -->
                 <div class="sensor-card {% if user.warning == 'on' %}motion-alert{% endif %}" id="motionCard">
                     <div class="sensor-head">
@@ -988,6 +951,43 @@
                     </div>
                 </div>
 
+                <!-- Sensor ánh sáng -->
+                <div class="sensor-card">
+                    <div class="sensor-head">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span class="sensor-icon light" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="5" />
+                                    <line x1="12" y1="1" x2="12" y2="3" />
+                                    <line x1="12" y1="21" x2="12" y2="23" />
+                                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                                    <line x1="1" y1="12" x2="3" y2="12" />
+                                    <line x1="21" y1="12" x2="23" y2="12" />
+                                </svg>
+                            </span>
+                            <div>
+                                <div style="font-weight:700;font-size:0.95rem;">Cảm biến ánh sáng</div>
+                                <div style="font-size:0.78rem;color:var(--muted);">LDR / Quang trở (BH1750)</div>
+                            </div>
+                        </div>
+                        <span class="badge warn" id="lightStatusBadge" {% if not latest_log %}style="display:none;"{% endif %}>Bình thường</span>
+                    </div>
+                    <div>
+                        <span class="sensor-value" id="lightValue">{{ latest_log.lightSensor if latest_log else 'N/A'
+                            }}</span><span class="sensor-unit">lux</span>
+                    </div>
+                    <div class="meter-track">
+                        <div class="meter-fill light" id="lightBar"
+                            style="width: {{ (latest_log.lightSensor|int / 1000 * 100)|round if latest_log and latest_log.lightSensor else 0 }}%;">
+                        </div>
+                    </div>
+                    <div style="font-size:0.78rem;color:var(--subtle);" id="lightMeta">Cập nhật lúc {{
+                        latest_log.time.strftime('%H:%M:%S %d/%m/%Y') if latest_log else '--:--:--' }} • Dải đo 0
+                        – 1000 lux</div>
+                </div>
+
                 <!-- Sensor nhiệt độ thiết bị -->
                 <div class="sensor-card">
                     <div class="sensor-head">
@@ -1003,7 +1003,7 @@
                                 <div style="font-size:0.78rem;color:var(--muted);">Chip ESP32 / Bo mạch</div>
                             </div>
                         </div>
-                        <span class="badge ok" id="tempStatusBadge">Ổn định</span>
+                        <span class="badge ok" id="tempStatusBadge" {% if not latest_log %}style="display:none;"{% endif %}>Ổn định</span>
                     </div>
                     <div>
                         <span class="sensor-value" id="tempValue">{{ latest_log.temperature if latest_log else 'N/A'
@@ -1424,9 +1424,34 @@
                 if (sensorInterval) { clearInterval(sensorInterval); sensorInterval = null; }
                 if (!mac) return;
                 fetchSensor(mac);
-                sensorInterval = setInterval(() => fetchSensor(currentMac), 1000);
+                sensorInterval = setInterval(() => fetchSensor(currentMac), 5000);
             });
         }
+
+        // Auto-refresh warning/motion card every 1 second
+        async function refreshWarning() {
+            try {
+                const res = await fetch('/', { credentials: 'same-origin' });
+                if (!res.ok) return;
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const newCard = doc.getElementById('motionCard');
+                const oldCard = document.getElementById('motionCard');
+                if (newCard && oldCard) {
+                    oldCard.outerHTML = newCard.outerHTML;
+                }
+                // Update warning flash bar
+                const newFlash = doc.getElementById('warningFlash');
+                const oldFlash = document.getElementById('warningFlash');
+                const container = document.querySelector('.container');
+                if (newFlash && !oldFlash && container) {
+                    container.insertAdjacentHTML('afterbegin', newFlash.outerHTML);
+                } else if (!newFlash && oldFlash) {
+                    oldFlash.remove();
+                }
+            } catch (err) { /* ignore */ }
+        }
+        setInterval(refreshWarning, 1000);
 
         /* ===== Tải lịch sử ảnh thật từ /picture và đóng gói theo ngày ===== */
         let allPictures = [];
