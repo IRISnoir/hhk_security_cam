@@ -687,16 +687,21 @@
     .chart-wrap {
         position: relative;
         width: 100%;
+        min-width: 0;
         height: 310px;
+        max-height: 310px;
+        overflow: hidden;
         background: var(--bg-elev);
         border: 1px solid var(--border);
         border-radius: 12px;
-        padding: 12px;
+        padding: 0;
     }
 
     #sensorChart {
-        width: 100%;
-        height: 100%;
+        position: absolute;
+        inset: 12px;
+        width: calc(100% - 24px);
+        height: calc(100% - 24px);
         display: block;
     }
 
@@ -1608,20 +1613,33 @@
             document.getElementById('kpiUpdated').textContent = formatHMS(new Date());
         }
 
-        function drawChart() {
-            const rect = canvas.parentElement.getBoundingClientRect();
-            if (rect.width < 40 || rect.height < 40) return;
+        let chartW = 0;
+        let chartH = 0;
+        let chartDpr = 1;
+
+        function syncCanvasSize() {
+            const W = Math.floor(canvas.clientWidth);
+            const H = Math.floor(canvas.clientHeight);
+            if (W < 40 || H < 40) return false;
             const dpr = window.devicePixelRatio || 1;
-            const W = Math.floor(rect.width - 24);
-            const H = Math.floor(rect.height - 24);
-            canvas.width = W * dpr;
-            canvas.height = H * dpr;
-            canvas.style.width = W + 'px';
-            canvas.style.height = H + 'px';
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            if (W !== chartW || H !== chartH || dpr !== chartDpr) {
+                chartW = W;
+                chartH = H;
+                chartDpr = dpr;
+                canvas.width = W * dpr;
+                canvas.height = H * dpr;
+            }
+            ctx.setTransform(chartDpr, 0, 0, chartDpr, 0, 0);
+            return true;
+        }
+
+        function drawChart(skipKpi = false) {
+            if (!syncCanvasSize()) return;
+            const W = chartW;
+            const H = chartH;
 
             const pts = datasets[currentRange];
-            updateKPIs(pts);
+            if (!skipKpi) updateKPIs(pts);
 
             const padL = 44, padR = 44, padT = 18, padB = 30;
             const cw = W - padL - padR;
@@ -1725,11 +1743,14 @@
             const mx = e.clientX - rect.left;
             const pts = datasets[currentRange];
             const padL = 44, padR = 44;
-            const cw = rect.width - padL - padR;
+            const cw = Math.max(1, rect.width - padL - padR);
             const ratio = Math.max(0, Math.min(1, (mx - padL) / cw));
-            hoverIdx = Math.round(ratio * (pts.length - 1));
-            const p = pts[hoverIdx];
-            drawChart();
+            const nextIdx = Math.round(ratio * (pts.length - 1));
+            const p = pts[nextIdx];
+            if (nextIdx !== hoverIdx) {
+                hoverIdx = nextIdx;
+                drawChart(true);
+            }
 
             tooltip.style.display = 'block';
             tooltip.innerHTML =
@@ -1737,14 +1758,14 @@
                 `<div style="color:#fbbf24;">Ánh sáng: <strong>${p.light} lux</strong></div>` +
                 `<div style="color:#7dd3fc;">Nhiệt độ: <strong>${p.temp} °C</strong></div>` +
                 `<div style="color:#f87171;">Chuyển động: <strong>${p.motion} lần</strong></div>`;
-            const left = mx + 16 + 180 > rect.width ? mx - 190 : mx + 16;
-            tooltip.style.left = Math.max(8, left) + 'px';
+            const left = mx + 28 + 180 > rect.width + 12 ? mx - 178 : mx + 28;
+            tooltip.style.left = Math.max(12, left) + 'px';
             tooltip.style.top = '18px';
         });
         canvas.addEventListener('mouseleave', () => {
             hoverIdx = -1;
             tooltip.style.display = 'none';
-            drawChart();
+            drawChart(true);
         });
 
         document.querySelectorAll('.range-btn').forEach(btn => {
@@ -1753,7 +1774,7 @@
                 btn.classList.add('active');
                 currentRange = btn.dataset.range;
                 hoverIdx = -1;
-                drawChart();
+                drawChart(false);
             });
         });
         document.querySelectorAll('.series-chip').forEach(chip => {
@@ -1761,12 +1782,12 @@
                 const key = chip.dataset.series;
                 activeSeries[key] = !activeSeries[key];
                 chip.classList.toggle('off', !activeSeries[key]);
-                drawChart();
+                drawChart(true);
             });
         });
-        window.addEventListener('resize', drawChart);
+        window.addEventListener('resize', () => drawChart(true));
         if (document.getElementById('module-2').classList.contains('active')) {
-            requestAnimationFrame(drawChart);
+            requestAnimationFrame(() => drawChart(false));
         }
     })();
 </script>
