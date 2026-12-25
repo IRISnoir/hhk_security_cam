@@ -5,7 +5,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.deps import get_optional_user
 from app.models import User
-from app.mqtt import mqtt_client, broker_address
+from app.mqtt import mqtt_client, broker_address, broker_port
 from app.api.routes.auth import router as auth_router
 from app.api.routes.device import router as device_router
 from app.api.routes.pictures import router as picture_router
@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    mqtt_client.connect(broker_address)
+    mqtt_client.connect(broker_address, broker_port)
     mqtt_client.loop_start()
     yield
     mqtt_client.loop_stop()
