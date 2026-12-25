@@ -1,3 +1,5 @@
+import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -7,7 +9,7 @@ import string
 
 from app.database import get_db
 from app.deps import get_current_user
-from app.models import User, ESP32_Devices
+from app.models import User, ESP32_Devices, DeviceLogs
 from app.mqtt import mqtt_client
 
 router = APIRouter()
@@ -209,7 +211,9 @@ def sync(macaddr: str,
 @router.post("/device/sync-confirm")
 def sync_confirm(macaddr: str = Form(...),
                  status: str = Form(...),
-                 password: str = Form(...), 
+                 lightSensor: str = Form(...),
+                 temperature: str = Form(...),
+                 password: str = Form(...),
                  db: Session = Depends(get_db)):
     
     device = db.query(ESP32_Devices).filter(ESP32_Devices.macaddr == macaddr).first()
@@ -218,7 +222,7 @@ def sync_confirm(macaddr: str = Form(...),
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Device not found",
         )
-    
+
     if device.password != password:
         device.syncstatus = "desynced"
 
@@ -230,4 +234,6 @@ def sync_confirm(macaddr: str = Form(...),
     else:
         device.syncstatus = "synced"
         device.status = status
+        log = DeviceLogs(deviceID=device.deviceID, status=status, lightSensor=lightSensor, temperature=temperature, time=datetime.datetime.now(), syncstatus=device.syncstatus)
+        db.add(log)
         db.commit()
