@@ -59,11 +59,13 @@ def root(request: Request, current_user: User | None = Depends(get_optional_user
         if latest:
             latest_time = latest.time
 
-        device = (
-            db.query(ESP32_Devices)
-            .filter(ESP32_Devices.deviceID == latest.deviceID, ESP32_Devices.username == current_user.username)
-            .first()
-        )
+        device = None
+        if latest:
+            device = (
+                db.query(ESP32_Devices)
+                .filter(ESP32_Devices.deviceID == latest.deviceID, ESP32_Devices.username == current_user.username)
+                .first()
+            )
 
         latest_cam_mac = device.macaddr if device else None
         latest_cam_nickname = device.nickname if device else None
