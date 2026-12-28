@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
 import os
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -15,13 +15,22 @@ os.makedirs(FOOTAGE_DIR, exist_ok=True)
 
 router = APIRouter()
 
+templates = Jinja2Templates(directory="app/templates")
+
 #NOT DONE [PLACEHOLDER]
 @router.get('/stream/{macaddr}', response_class=HTMLResponse)
-def watch_stream(macaddr: str,
+def retrieve_stream(macaddr: str,
                  request: Request,
                  user: User = Depends(get_current_user),
                  db: Session = Depends(get_db)):
-    pass
+    device = db.query(ESP32_Devices).filter(ESP32_Devices.macaddr == macaddr, ESP32_Devices.username == user.username).first()
+    if not device:
+        raise HTTPException(
+            status_code=404,
+            detail="Device not found or you do not have permission to access it."
+        )
+    
+    return templates.TemplateResponse(request, "stream/index.html", {"user": user.username, "macaddr": macaddr, "nickname": device.nickname, "request": request})
 
 #on/off
 def send_mqtt_stream_command(macaddr: str, message: str):
@@ -29,6 +38,9 @@ def send_mqtt_stream_command(macaddr: str, message: str):
     print(f"Sending MQTT message to topic '{topic}': {message}")
     mqtt_client.publish(topic, message)
 
+
+
+#send mqtt, then redirect to /stream/{macaddr}
 @router.post('/stream/{macaddr}/start')
 def start_stream(macaddr: str,
                  user: User = Depends(get_current_user),
@@ -41,11 +53,26 @@ def start_stream(macaddr: str,
         )
     
     send_mqtt_stream_command(device.macaddr, "on")
-    response = RedirectResponse(url=f"/stream/{device.macaddr}", status_code=303)
+    response = RedirectResponse(url=f"/stream/{macaddr}", status_code=303)
     return response
 
+#send mqtt, no redirect
+@router.post('/stream/{macaddr}/refresh')
+def refresh_stream(macaddr: str,
+                   user: User = Depends(get_current_user),
+                   db: Session = Depends(get_db)):
+    device = db.query(ESP32_Devices).filter(ESP32_Devices.macaddr == macaddr, ESP32_Devices.username == user.username).first()
+    if not device:
+        raise HTTPException(
+            status_code=404,
+            detail="Device not found or you do not have permission to access it."
+        )
+    send_mqtt_stream_command(device.macaddr, "on")
+
+
+
 @router.post('/stream/{macaddr}/end')
-def end_stream(macaddr: str = Form(...),
+def end_stream(macaddr: str,
                user: User = Depends(get_current_user),
                db: Session = Depends(get_db)):
     device = db.query(ESP32_Devices).filter(ESP32_Devices.macaddr == macaddr, ESP32_Devices.username == user.username).first()
@@ -58,8 +85,10 @@ def end_stream(macaddr: str = Form(...),
     response = RedirectResponse(url="/device", status_code=303)
     return response
 
+
+
 #IoT device
-@router.post('/stream/{macaddr}/upload-footage')
+@router.post('/stream/upload-footage')
 def upload_footage(macaddr: str = Form(...),
                    password: str = Form(...),
                    footage_frame: UploadFile = File(...),
@@ -92,5 +121,3 @@ def upload_footage(macaddr: str = Form(...),
     file_path = os.path.join(FOOTAGE_DIR, new_filename)
     with open(file_path, "wb") as buffer:
         buffer.write(footage_frame.file.read())
-
-    
