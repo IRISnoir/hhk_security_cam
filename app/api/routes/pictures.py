@@ -83,7 +83,7 @@ def add_picture(
     user.warning = "on"
     db.commit()
 
-    new_filename = f"{macaddr_filename}_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+    new_filename = f"{macaddr_filename}_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}.jpeg"
 
     file_path = os.path.join(PICTURES_DIR, new_filename)
     with open(file_path, "wb") as buffer:

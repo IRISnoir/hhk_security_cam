@@ -11,6 +11,7 @@ from app.mqtt import mqtt_client, broker_address, broker_port
 from app.api.routes.auth import router as auth_router
 from app.api.routes.device import router as device_router
 from app.api.routes.pictures import router as picture_router
+from app.api.routes.stream import router as stream_router
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 
@@ -30,9 +31,10 @@ templates = Jinja2Templates(directory="app/templates")
 app.include_router(auth_router)
 app.include_router(device_router)
 app.include_router(picture_router)
+app.include_router(stream_router)
 
 app.mount("/pictures", StaticFiles(directory="app/api/static/pictures"), name="pictures")
-
+app.mount("/stream", StaticFiles(directory="app/api/static/stream"), name="stream")
 
 @app.exception_handler(AuthRedirect)
 async def auth_redirect_handler(request: Request, exc: AuthRedirect):
