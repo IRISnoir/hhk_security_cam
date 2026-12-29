@@ -31,11 +31,8 @@
                 </thead>
                 <tbody>
                     {% for device in devices %}
-                    <tr data-device-row
-                        data-mac="{{ device.macaddr }}"
-                        data-nickname="{{ device.nickname or '' }}"
-                        data-status="{{ device.status }}"
-                        data-sync="{{ device.syncstatus }}">
+                    <tr data-device-row data-mac="{{ device.macaddr }}" data-nickname="{{ device.nickname or '' }}"
+                        data-status="{{ device.status }}" data-sync="{{ device.syncstatus }}">
                         <td><strong>{{ device.nickname if device.nickname else "Camera chưa đặt tên" }}</strong></td>
                         <td class="mono muted">{{ device.macaddr }}</td>
                         <td>
@@ -54,16 +51,21 @@
                             <div class="actions">
                                 <form method="post" action="/device/toggle" class="inline-form">
                                     <input type="hidden" name="macaddr" value="{{ device.macaddr }}">
-                                    <button type="submit" class="small {{ 'danger' if device.status == 'on' else 'success' }}">
+                                    <button type="submit"
+                                        class="small {{ 'danger' if device.status == 'on' else 'success' }}">
                                         {{ 'Tắt (OFF)' if device.status == 'on' else 'Bật (ON)' }}
                                     </button>
+                                </form>
+                                <form method="post" action="/stream/{{ device.macaddr }}/start" class="inline-form">
+                                    <button type="submit" class="small">Xem Live Feed</button>
                                 </form>
                                 <form method="post" action="/device/sync/{{ device.macaddr }}" class="inline-form">
                                     <button type="submit" class="small secondary">Đồng bộ lại</button>
                                 </form>
-                                <form method="post" action="/device/deregister" class="inline-form" onsubmit="return confirm('Hủy đăng ký thiết bị {{ device.macaddr }}?');">
+                                <form method="post" action="/device/deregister" class="inline-form"
+                                    onsubmit="return confirm('Hủy đăng ký thiết bị {{ device.macaddr }}?');">
                                     <input type="hidden" name="macaddr" value="{{ device.macaddr }}">
-                                    <button type="submit" class="small ghost">Gỡ bỏ</button>
+                                    <button type="submit" class="small danger">Gỡ bỏ</button>
                                 </form>
                             </div>
                         </td>

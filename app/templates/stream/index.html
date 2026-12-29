@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Streaming từ {{ nickname or 'Camera' }} ({{ macaddr }}) — HHK Security Cam{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h1 style="font-size:1.4rem;margin-bottom:2px;">Streaming từ {{ nickname or 'Camera' }} ({{ macaddr }})
+                </h1>
+                <p class="card-subtitle">Giám sát trực tiếp luồng hình ảnh của thiết bị ESP32 này.</p>
+            </div>
+            <div class="actions">
+                <a href="/device" class="btn small ghost">← Quản lý Thiết bị</a>
+            </div>
+        </div>
+
+        <div class="stream-viewport">
+            <img id="streamImg" alt="Luồng camera {{ macaddr }}">
+            <div class="stream-placeholder" id="streamPlaceholder">
+                <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 7l-7 5 7 5V7z" />
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+                </svg>
+                <h3>Đang kết nối luồng...</h3>
+                <p style="font-size:0.86rem;margin-top:6px;">Đang gửi lệnh bật stream qua MQTT.</p>
+            </div>
+        </div>
+
+        <div class="actions" style="margin-top:16px;">
+            <form method="post" action="/stream/{{ macaddr }}/start">
+                <button type="submit" class="small">Reload stream</button>
+            </form>
+            <form method="post" action="/stream/{{ macaddr }}/end">
+                <button type="submit" class="small secondary">Thoát</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stream-viewport {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #050811;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+    }
+
+    .stream-viewport img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #050811;
+    }
+
+    .stream-placeholder {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        color: var(--muted);
+        padding: 24px;
+    }
+
+    .stream-placeholder svg {
+        color: var(--subtle);
+        margin-bottom: 8px;
+    }
+
+    .stream-placeholder.hidden {
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const macaddr = "{{ macaddr }}";
+    const macaddrFilename = macaddr.toUpperCase().replace(/:/g, '-');
+    const footageUrl = `/stream-files/${macaddrFilename}_stream.jpeg`;
+    const streamImg = document.getElementById('streamImg');
+    const placeholder = document.getElementById('streamPlaceholder');
+
+    async function startStream() {
+        try {
+            await fetch(`/stream/${macaddr}/refresh`, { method: 'POST' });
+        } catch (e) {
+            console.error('Failed to start stream:', e);
+        }
+    }
+
+    function showStream() {
+        placeholder.classList.add('hidden');
+        streamImg.style.display = 'block';
+    }
+
+    // Lease refresh every 25s
+    setInterval(startStream, 25000);
+
+    // Reload the latest footage frame every 0.25s using no-store so the
+    // overwritten JPEG is re-fetched instead of served from cache.
+    let objectUrl = null;
+    async function reloadFootage() {
+        try {
+            const res = await fetch(footageUrl, { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const blob = await res.blob();
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            objectUrl = URL.createObjectURL(blob);
+            streamImg.src = objectUrl;
+        } catch (e) {
+            placeholder.classList.remove('hidden');
+            streamImg.style.display = 'none';
+        }
+    }
+
+    streamImg.addEventListener('load', showStream);
+    reloadFootage();
+    setInterval(reloadFootage, 100);
+</script>
+{% endblock %}
