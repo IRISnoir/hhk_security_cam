@@ -34,7 +34,6 @@ app.include_router(picture_router)
 app.include_router(stream_router)
 
 app.mount("/pictures", StaticFiles(directory="app/api/static/pictures"), name="pictures")
-app.mount("/stream-files", StaticFiles(directory="app/api/static/stream"), name="stream-files")
 
 @app.exception_handler(AuthRedirect)
 async def auth_redirect_handler(request: Request, exc: AuthRedirect):
