@@ -33,13 +33,13 @@
 #define PCLK_GPIO_NUM  13
 
 //Connection
-const char* ssid = "KhuA_Tang2";
-const char* password = "";
-const char* mqtt_server = "172.16.237.71";
+const char* ssid = "wifi_phongthi";
+const char* password = "123456789";
+const char* mqtt_server = "192.168.31.182";
 const int   mqtt_port = 1883;
-const char* mqtt_user = "hhk_cam";
-const char* mqtt_pass = "hhksecuritycam";
-const char* api_host = "172.16.236.24";
+const char* mqtt_user = "esp32_client";
+const char* mqtt_pass = "123456";
+const char* api_host = "192.168.31.193";
 const int api_port = 8000;
 
 //Parts init
@@ -64,11 +64,13 @@ unsigned long last_capture = 0;
 const unsigned long capture_cooldown = 2000;
 
 //Stream
-unsigned long stream_begin = 0;
-const unsigned long stream_time = 30000;
-const float FPS = 30;
+bool stream_active = false;
+unsigned long stream_lease_expires_at = 0;
+const unsigned long STREAM_LEASE_MS = 30000;
+const unsigned long STREAM_PUSH_INTERVAL_MS = 150;
+const int STREAM_MAX_FAILS = 10;
+int stream_failures = 0;
 unsigned long last_stream_send = 0;
-const unsigned long stream_send_interval = 1000 / FPS;
 
 //Stats
 int lightSensor_value = 0;
@@ -78,6 +80,9 @@ int pir_value = 0;
 //Buzzer
 const int melody[] = {400, 200, 400, 200};
 const int duration[] = {150, 150, 150, 150};
+bool alarm_active = false;
+int alarm_note_index = 0;
+unsigned long alarm_note_started = 0;
 
 //LED
 Adafruit_NeoPixel ring(NUM_LEDS, NEOPIXEL, NEO_RGB + NEO_KHZ800);
@@ -156,17 +161,13 @@ void callback(char* topic, byte* payload, unsigned int length) {
   else if (t == topicStream) {
     if (message == "on") {
       Serial.println("Begin/Refresh stream.");
-      //    millis() - 30s - stream end
-      //stream_begin - 30s - stream end (unconventional I know but oh well)
-      stream_begin = millis();
+      stream_active = true;
+      stream_lease_expires_at = millis() + STREAM_LEASE_MS;
+      stream_failures = 0;
     }
     else if (message == "off") {
       Serial.println("End stream.");
-      //                                      V You are here (still streaming)
-      //   before stream - 30s - begin stream - 30s - end stream
-      //                                      V You are here (stream ended prematurely)
-      //set stream begin - 30s -  end stream  - 30s - end stream
-      stream_begin = millis() - stream_time;
+      stream_active = false;
     }
   }
 }
@@ -272,41 +273,51 @@ void sendPicture() {
 }
 void sendStream() {
   camera_fb_t* fb = esp_camera_fb_get();
-  if (!fb) return;
-
-  String head = "--xx\r\nContent-Disposition: form-data; name=\"macaddr\"\r\n\r\n" + macaddr +
-    "\r\n--xx\r\nContent-Disposition: form-data; name=\"password\"\r\n\r\n" + prefs.getString("key", "") +
-    "\r\n--xx\r\nContent-Disposition: form-data; name=\"footage_frame\"; filename=\"stream.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n";
-  String tail = "\r\n--xx--\r\n";
-
-  size_t total = head.length() + fb->len + tail.length();
-  uint8_t* body = (uint8_t*) ps_malloc(total);      // one buffer, in PSRAM
-  if (body) {
-    memcpy(body, head.c_str(), head.length());
-    memcpy(body + head.length(), fb->buf, fb->len);
-    memcpy(body + head.length() + fb->len, tail.c_str(), tail.length());
-
-    HTTPClient http;
-    http.begin(String("http://") + api_host + ":" + api_port + "/stream/upload-footage");
-    http.setTimeout(4000);
-    http.addHeader("Content-Type", "multipart/form-data; boundary=xx");
-    int code = http.POST(body, total);
-    Serial.println(code);
-    if (code != 200) Serial.println(http.getString());
-    http.end();
-    free(body);
+  if (!fb) {
+    if (++stream_failures >= STREAM_MAX_FAILS) stream_active = false;
+    return;
   }
+
+  HTTPClient http;
+  http.begin(String("http://") + api_host + ":" + api_port + "/stream/frame");
+  http.setTimeout(4000);
+  http.addHeader("Content-Type", "image/jpeg");
+  http.addHeader("X-Macaddr", macaddr);
+  http.addHeader("X-Password", prefs.getString("key", ""));
+  int code = http.POST(fb->buf, fb->len);
+  if (code == 409 || code == 403) {
+    stream_active = false;
+  } else if (code >= 200 && code < 300) {
+    stream_failures = 0;
+  } else if (++stream_failures >= STREAM_MAX_FAILS) {
+    stream_active = false;
+  }
+  http.end();
   esp_camera_fb_return(fb);
 }
 
 
 
-void playNote(int frequency, int noteLength) {
-  if (frequency > 0) {
-    tone(BUZZER_PIN, frequency, noteLength);
-  }
-  delay(noteLength + 30);
+void startAlarm() {
+  alarm_active = true;
+  alarm_note_index = 0;
+  alarm_note_started = millis();
+  tone(BUZZER_PIN, melody[alarm_note_index], duration[alarm_note_index]);
+}
+
+void updateAlarm(unsigned long current_time) {
+  if (!alarm_active) return;
+  if (current_time - alarm_note_started < (unsigned long)(duration[alarm_note_index] + 30)) return;
+
   noTone(BUZZER_PIN);
+  alarm_note_index++;
+  if (alarm_note_index >= 4) {
+    alarm_active = false;
+    return;
+  }
+
+  alarm_note_started = current_time;
+  tone(BUZZER_PIN, melody[alarm_note_index], duration[alarm_note_index]);
 }
 
 
@@ -315,6 +326,7 @@ void loop() {
   client.loop();
 
   unsigned long current_time = millis();
+  updateAlarm(current_time);
 
   // get part info
   temperature_value = dht11.readTemperature();
@@ -335,23 +347,20 @@ void loop() {
       if (lightSensor_value >= 2000) {
         ring.fill(ring.Color(255, 255, 255));
         ring.show();
-        delay(1000);
+        if (!stream_active) delay(1000);
       }
       sendPicture();
-      for (int i = 0; i < 4; i++) {
-        playNote(melody[i], duration[i]);
-      }
-      delay(1000);
+      startAlarm();
       ring.clear();
       ring.show();
     }
   }
 
-  // check if stream is still running
-  //                V current_time (stream still on)
-  // stream begin - 30s - stream end
-  if (current_time <= stream_begin + stream_time) {
-    if (current_time >= last_stream_send + stream_send_interval) {
+  if (stream_active && (int32_t)(current_time - stream_lease_expires_at) >= 0) {
+    stream_active = false;
+  }
+  if (stream_active) {
+    if (current_time >= last_stream_send + STREAM_PUSH_INTERVAL_MS) {
       last_stream_send = current_time;
       sendStream();
     }

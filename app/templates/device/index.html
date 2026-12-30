@@ -56,9 +56,7 @@
                                         {{ 'Tắt (OFF)' if device.status == 'on' else 'Bật (ON)' }}
                                     </button>
                                 </form>
-                                <form method="post" action="/stream/{{ device.macaddr }}/start" class="inline-form">
-                                    <button type="submit" class="small">Xem Live Feed</button>
-                                </form>
+                                <a class="btn small" href="/stream/{{ device.macaddr }}">Xem camera trực tiếp</a>
                                 <form method="post" action="/device/sync/{{ device.macaddr }}" class="inline-form">
                                     <button type="submit" class="small secondary">Đồng bộ lại</button>
                                 </form>
