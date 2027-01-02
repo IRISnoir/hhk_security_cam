@@ -243,6 +243,11 @@ void sendHeartbeat() { //sync request to server
   http.end();
 }
 void sendPicture() {
+  if (lightSensor_value >= 2000) {
+        ring.fill(ring.Color(255, 255, 255));
+        ring.show();
+  }
+
   camera_fb_t* fb = esp_camera_fb_get();
   if (!fb) return;
 
@@ -268,6 +273,9 @@ void sendPicture() {
     http.end();
     free(body);
   }
+  ring.clear();
+  ring.show();
+
   esp_camera_fb_return(fb);
 }
 void sendStream() {
@@ -332,18 +340,11 @@ void loop() {
     if (pir_value == HIGH) {
       last_capture = current_time;
       Serial.println("Motion detected.");
-      if (lightSensor_value >= 2000) {
-        ring.fill(ring.Color(255, 255, 255));
-        ring.show();
-        delay(1000);
-      }
+
       sendPicture();
       for (int i = 0; i < 4; i++) {
         playNote(melody[i], duration[i]);
       }
-      delay(1000);
-      ring.clear();
-      ring.show();
     }
   }
 
